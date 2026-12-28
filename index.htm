@@ -8,7 +8,7 @@
 <meta http-equiv="Expires" content="0" />
 <meta name="theme-color" content="#1f4fa8" />
 <link rel="icon" type="image/png" href="LOGO.png" />
-<title>SUNRISE 電爐遠端控制台</title>
+<title>SUNRISE 電窯遠端控制台</title>
 <style>
   :root{
     --bg:#f3f5f9; --surface:#ffffff; --surface2:#f7f9fc; --ink:#0e1a2f; --mu:#5d697e; --line:#e0e5ee;
@@ -444,7 +444,7 @@
 
 <div id="bootMsg">
   <div class="spin-dk"></div>
-  <span>正在恢復電爐連線狀態…</span>
+  <span>正在恢復電窯連線狀態…</span>
 </div>
 
 <!-- ============ 連線頁 ============ -->
@@ -470,7 +470,7 @@
       <div class="brand-mark"><img src="LOGO-white.png" alt="SUNRISE"></div>
       <div><div class="brand-name">SUNRISE</div><div class="brand-sub">陽昇電熱有限公司</div></div>
     </div>
-    <h2>連線到您的電爐</h2>
+    <h2>連線到您的電窯</h2>
     <p class="sub">輸入控制器螢幕上顯示的 6 位數驗證碼</p>
 
     <form id="codeForm" autocomplete="off" novalidate>
@@ -508,7 +508,7 @@
       <nav class="nav" id="sideNav"></nav>
     </div>
     <div class="side-foot">
-      <button class="btn sm" id="bindSide">+ 綁定新電爐</button>
+      <button class="btn sm" id="bindSide">+ 綁定新電窯</button>
       <button class="btn sm" id="unpairSide">解除目前配對</button>
     </div>
   </aside>
@@ -522,7 +522,7 @@
       <h1 class="page-title" id="pageTitle">總覽</h1>
       <div class="top-right">
         <span class="ctrl-pill" id="ctrlPill">連線中</span>
-        <button type="button" class="devchip" id="devChip" title="點擊切換或綁定電爐">
+        <button type="button" class="devchip" id="devChip" title="點擊切換或綁定電窯">
           <span class="dot" id="devDot"></span>
           <div style="min-width:0"><div class="nm" id="devChipName">--</div><div class="cd mono" id="devChipCode">--</div></div>
         </button>
@@ -864,14 +864,14 @@ function devState(d){
   return {t:"待機",cls:"ok"};
 }
 function canRemoteOperate(d){
-  if(!d) return {ok:false,reason:"尚未綁定電爐"};
+  if(!d) return {ok:false,reason:"尚未綁定電窯"};
   if(!ST.ctrl.isController) return {ok:false,viewOnly:true,reason:`目前為「僅檢視模式」，控制權正由較晚登入裝置（${ST.ctrl.controllerIp||"其他裝置"}）持有；待對方離線後將自動恢復您的控制權。`};
-  if(!d.online) return {ok:false,reason:"電爐目前離線，僅可瀏覽快取資料與歷史紀錄。"};
-  if(!d.remoteCtrl) return {ok:false,reason:"電爐本機已關閉「允許遠端控制」，僅可檢視狀態，無法從雲端下達控制或寫入程式。"};
+  if(!d.online) return {ok:false,reason:"電窯目前離線，僅可瀏覽快取資料與歷史紀錄。"};
+  if(!d.remoteCtrl) return {ok:false,reason:"電窯本機已關閉「允許遠端控制」，僅可檢視狀態，無法從雲端下達控制或寫入程式。"};
   return {ok:true,reason:""};
 }
 function canManageServer(d){
-  if(!d) return {ok:false,reason:"尚未綁定電爐"};
+  if(!d) return {ok:false,reason:"尚未綁定電窯"};
   if(!ST.ctrl.isController) return {ok:false,viewOnly:true,reason:`目前為「僅檢視模式」，控制權正由較晚登入裝置（${ST.ctrl.controllerIp||"其他裝置"}）持有；待對方離線後將自動恢復您的控制權。`};
   return {ok:true,reason:""};
 }
@@ -881,13 +881,13 @@ function statusBannerHTML(d){
     return `<div class="banner view">${ICON.warn}<div>僅檢視模式 — 控制權目前由另一台較晚登入的裝置（${esc(ST.ctrl.controllerIp||"其他裝置")}）持有。為避免搶奪控制權，此視窗所有控制功能暫停；對方離線後系統將自動把控制權移交給您。</div></div>`;
   }
   if(!d.online){
-    return `<div class="banner err">${ICON.warn}<div>電爐目前離線（最後更新：${esc(d.lastSeenStr||"--")}），無法下達即時指令或寫入程式。</div></div>`;
+    return `<div class="banner err">${ICON.warn}<div>電窯目前離線（最後更新：${esc(d.lastSeenStr||"--")}），無法下達即時指令或寫入程式。</div></div>`;
   }
   if(d.err){
-    return `<div class="banner err">${ICON.warn}<div>電爐觸發異常警報，請立即確認爐體狀況。</div></div>`;
+    return `<div class="banner err">${ICON.warn}<div>電窯觸發異常警報，請立即確認爐體狀況。</div></div>`;
   }
   if(!d.remoteCtrl){
-    return `<div class="banner view">${ICON.info}<div>電爐螢幕設定為「關閉遠端控制」，目前僅能瀏覽數據，無法從網頁啟動/停止/改寫程式。</div></div>`;
+    return `<div class="banner view">${ICON.info}<div>電窯螢幕設定為「關閉遠端控制」，目前僅能瀏覽數據，無法從網頁啟動/停止/改寫程式。</div></div>`;
   }
   return "";
 }
@@ -1285,8 +1285,8 @@ function ask(title,body,btns){
 function openBindModal(){
   const host=$("#modalHost");
   host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
-    <h3>綁定新電爐</h3>
-    <p>請在欲新增的電爐控制器螢幕開啟「遠端配對」，並輸入 6 位數驗證碼：</p>
+    <h3>綁定新電窯</h3>
+    <p>請在欲新增的電窯控制器螢幕開啟「遠端配對」，並輸入 6 位數驗證碼：</p>
     <div style="display:grid;gap:10px">
       <input id="bindCodeInp" class="inp mono" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數驗證碼" style="text-align:center;font-size:22px;letter-spacing:4px" />
       <div id="bindErr" style="color:var(--dg);font-size:13px;min-height:18px"></div>
@@ -1329,12 +1329,12 @@ function openDeviceSwitcher(){
     </button>`;
   }).join("");
   host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
-    <h3>選擇電爐 (${ST.devices.length})</h3>
-    <p>切換要檢視與控制的設備，或配對另一台電爐：</p>
+    <h3>選擇電窯 (${ST.devices.length})</h3>
+    <p>切換要檢視與控制的設備，或配對另一台電窯：</p>
     <div>${listHTML}</div>
     <div class="btns">
       <button class="btn" id="swClose">關閉</button>
-      <button class="btn pri" id="swAdd">+ 綁定新電爐</button>
+      <button class="btn pri" id="swAdd">+ 綁定新電窯</button>
     </div>
   </div></div>`;
   host.querySelectorAll("[data-pick-dev]").forEach(el=>{
@@ -1376,7 +1376,7 @@ function unpairCurrent(){
 /* ---------- 1. 總覽 ---------- */
 function vOverview(){
   const d=getDev();
-  if(!d){ $("#view").innerHTML=`<div class="empty-note">找不到電爐資料</div>`; return; }
+  if(!d){ $("#view").innerHTML=`<div class="empty-note">找不到電窯資料</div>`; return; }
   const u=unitStr(d),st=devState(d),perm=canRemoteOperate(d);
   const pb=getProgBundle(d.deviceCode);
   const groups=pb.groups;
@@ -1510,7 +1510,7 @@ function vOverview(){
   };
   if(bPause) bPause.onclick=()=>sendCmd(d.deviceCode,"PAUSE",d.ptn||1);
   if(bResume) bResume.onclick=()=>sendCmd(d.deviceCode,"RESUME",d.ptn||1);
-  if(bStop) bStop.onclick=()=>ask("確定強制停止燒成？","電爐會立刻切斷加熱輸出，冷卻時間將依爐體保溫能力而定。",[
+  if(bStop) bStop.onclick=()=>ask("確定強制停止燒成？","電窯會立刻切斷加熱輸出，冷卻時間將依爐體保溫能力而定。",[
     {t:"保留運轉",cls:"",fn(){}},
     {t:"確定停止",cls:"dg",fn:()=>sendCmd(d.deviceCode,"STOP",d.ptn||1)}
   ]);
@@ -1591,7 +1591,7 @@ function vPrograms(){
       <div class="t">範圍 <b>${pb.lspl}~${pb.uspl}${u}</b> · 單組 8 段</div>
       <div class="p-acts">
         <button class="btn sm pri" id="bTplLib">範例</button>
-        <button class="btn sm" id="bRefProgs">↻ 從電爐重新讀取</button>
+        <button class="btn sm" id="bRefProgs">↻ 從電窯重新讀取</button>
       </div>
     </div>
     <div class="grid-p">
@@ -1857,7 +1857,7 @@ function vTemplates(){
     <div class="tpl-top">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <button type="button" class="btn sm" id="tplBack">← 返回程式列表</button>
-        <span class="lbl">電爐範圍 <b>${pb.lspl}~${pb.uspl}${u}</b> · 點「預覽」可看完整分段與溫度曲線</span>
+        <span class="lbl">電窯範圍 <b>${pb.lspl}~${pb.uspl}${u}</b> · 點「預覽」可看完整分段與溫度曲線</span>
       </div>
       <button type="button" class="btn sm" id="tplToggleAll">${allShownPicked?"取消本類勾選":"全選本類"}</button>
     </div>
@@ -1946,7 +1946,7 @@ function openTemplatePreviewModal(tpl){
     <div class="tpl-tip-box">
       <b>使用與窯爐操作提醒</b>
       <div>${esc(tpl.tips)}</div>
-      ${tp.clamped?`<div style="color:var(--warn);font-weight:800;margin-top:4px">⚠ 本電爐上限為 ${pb.uspl}${u}，預覽與下載溫度已自動限制在電爐範圍內。</div>`:""}
+      ${tp.clamped?`<div style="color:var(--warn);font-weight:800;margin-top:4px">⚠ 本電窯上限為 ${pb.uspl}${u}，預覽與下載溫度已自動限制在電窯範圍內。</div>`:""}
     </div>
     <div class="chart" style="margin-bottom:10px">${plotSVG(tp.curve.pts,[],{w:600,h:210,maxH:220})}</div>
     <div class="ed-stats" style="margin-bottom:12px">
@@ -2006,8 +2006,8 @@ function openTemplateDownloadModal(tplList,presetSlots){
 
   const host=$("#modalHost");
   host.innerHTML=`<div class="scrim"><div class="sheet wide" role="dialog" aria-modal="true">
-    <h3>下載範例到電爐程式</h3>
-    <p>請選擇要存入的電爐程式編號（P01~P18）。</p>
+    <h3>下載範例到電窯程式</h3>
+    <p>請選擇要存入的電窯程式編號（P01~P18）。</p>
     ${!perm.ok?`<div class="banner err" style="margin-bottom:10px">${ICON.warn}<div>${esc(perm.reason)}</div></div>`:""}
     <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
       <button type="button" class="btn sm" id="tplAutoSlots">自動配對空白組別</button>
@@ -2062,7 +2062,7 @@ function openTemplateDownloadModal(tplList,presetSlots){
     if(stEl){
       if(hasErr) stEl.textContent="請先修正組別重疊衝突後再下載。";
       else if(overwrites.length) stEl.textContent=`有 ${overwrites.length} 個目標槽位已有程式。`;
-      else stEl.textContent="所有目標槽位皆為空白，可直接寫入電爐。";
+      else stEl.textContent="所有目標槽位皆為空白，可直接寫入電窯。";
     }
     $("#tplDlConfirm").disabled=!perm.ok||hasErr;
     return {curPicks,hasErr,overwrites};
@@ -2105,7 +2105,7 @@ function openTemplateDownloadModal(tplList,presetSlots){
 async function executeTemplateDownloads(devCode,plan){
   const host=$("#modalHost");
   host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
-    <h3>正在寫入電爐控制器</h3>
+    <h3>正在寫入電窯控制器</h3>
     <p id="tplExecMsg">準備傳送程式資料…</p>
     <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)">
       <div class="spin-dk" style="flex:none"></div>
@@ -2136,7 +2136,7 @@ async function executeTemplateDownloads(devCode,plan){
   if(errs.length){
     ask("部分範例下載失敗",`成功寫入 ${okCnt} 組；失敗 ${errs.length} 組：\n${errs.join("\n")}`,[{t:"知道了",cls:"pri",fn(){go("programs");}}]);
   }else{
-    toast(`已成功下載 ${okCnt} 組範例到電爐程式`);
+    toast(`已成功下載 ${okCnt} 組範例到電窯程式`);
     go("programs");
   }
 }
@@ -2296,8 +2296,8 @@ function vEditor(){
 
     <div class="ed-bar">
       <button class="btn dg" id="edDiscard">放棄</button>
-      <button class="btn pri" id="edSave" ${perm.ok?"":"disabled"}>儲存並寫入電爐</button>
-      <div class="msg ${perm.ok?"":"warn"}" id="edMsg">${perm.ok?"儲存後將同步寫入電爐控制器":esc(perm.reason)}</div>
+      <button class="btn pri" id="edSave" ${perm.ok?"":"disabled"}>儲存並寫入電窯</button>
+      <div class="msg ${perm.ok?"":"warn"}" id="edMsg">${perm.ok?"儲存後將同步寫入電窯控制器":esc(perm.reason)}</div>
     </div>
   </div>`;
 
@@ -2434,7 +2434,7 @@ function updateEditorLockOnly(){
   if(btn) btn.disabled=!canSave;
   if(msg){
     msg.className="msg"+(canSave?"":" warn");
-    msg.textContent=!perm.ok?perm.reason:(nIssue||"儲存後將同步寫入電爐控制器");
+    msg.textContent=!perm.ok?perm.reason:(nIssue||"儲存後將同步寫入電窯控制器");
   }
 }
 async function saveEditorToDevice(){
@@ -2459,7 +2459,7 @@ async function saveEditorToDevice(){
   }catch(e){
     toast("寫入失敗："+e.message);
     btn.disabled=false;
-    btn.textContent="儲存並寫入電爐";
+    btn.textContent="儲存並寫入電窯";
   }
 }
 
@@ -2603,7 +2603,7 @@ function vSchedule(){
           <button type="button" class="qchip" data-q="tmr8">明天 08:00</button>
         </div>
         <button class="btn pri" type="submit" ${permMgr.ok&&d.remoteCtrl?"":"disabled"}>加入排程</button>
-        <div class="lbl" id="schMsg" style="${!permMgr.ok||!d.remoteCtrl?"color:var(--warn)":""}">${permMgr.ok?(d.remoteCtrl?"":"電爐本機已停用遠端控制，無法預約。"):esc(permMgr.reason)}</div>
+        <div class="lbl" id="schMsg" style="${!permMgr.ok||!d.remoteCtrl?"color:var(--warn)":""}">${permMgr.ok?(d.remoteCtrl?"":"電窯本機已停用遠端控制，無法預約。"):esc(permMgr.reason)}</div>
       </form>
     </section>
 
@@ -2700,7 +2700,7 @@ function vRecords(){
   if(!d) return;
   const recs=ST.recordsByDev[d.deviceCode]||[];
   if(!recs.length){
-    $("#view").innerHTML=`<div class="card"><div class="empty-note">${ICON.rec}<p>尚無已上傳的歷史燒成紀錄（每次電爐完成或停止燒成後會自動儲存於此）</p><button class="btn sm" id="bRefRec" style="margin-top:12px">重新載入</button></div></div>`;
+    $("#view").innerHTML=`<div class="card"><div class="empty-note">${ICON.rec}<p>尚無已上傳的歷史燒成紀錄（每次電窯完成或停止燒成後會自動儲存於此）</p><button class="btn sm" id="bRefRec" style="margin-top:12px">重新載入</button></div></div>`;
     $("#bRefRec").onclick=()=>loadRecords(d.deviceCode,false).then(render);
     return;
   }
@@ -2826,8 +2826,8 @@ function vDevice(){
         <button class="sw" role="switch" id="swNotifyAlm" aria-checked="${d.notifyAlarm}" ${permMgr.ok&&d.lineBound?"":"disabled"}></button>
       </div>
       <div style="display:grid;gap:10px;margin-top:16px">
-        <button class="btn" id="bSwitchDev">切換或綁定新電爐 (${ST.devices.length})</button>
-        <button class="btn dg" id="unpair">解除此電爐配對</button>
+        <button class="btn" id="bSwitchDev">切換或綁定新電窯 (${ST.devices.length})</button>
+        <button class="btn dg" id="unpair">解除此電窯配對</button>
       </div>
     </section>
   </div>`;
