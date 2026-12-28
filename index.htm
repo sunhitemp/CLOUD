@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1f4fa8" />
+<title>SUNRISE 電爐遠端控制台</title>
+<style>
+  :root{
+    --bg:#f3f5f9; --surface:#ffffff; --surface2:#f7f9fc; --ink:#0e1a2f; --mu:#5d697e; --line:#e0e5ee;
+    --ac:#1f4fa8; --ac-d:#173d82; --ac-soft:#e7eefb; --on-ac:#ffffff;
+    --ok:#12805c; --ok-soft:#e0f4ec; --warn:#b45309; --warn-soft:#fdf0d9; --dg:#c62828; --dg-soft:#fde8e8;
+    --shadow:0 1px 2px rgba(14,26,47,.05),0 6px 20px rgba(14,26,47,.05);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0a1120; --surface:#121b2f; --surface2:#0f1728; --ink:#e9eefa; --mu:#94a1ba; --line:#24304a;
+      --ac:#6b9bf5; --ac-d:#8fb2f8; --ac-soft:#1a2a4d; --on-ac:#0a1120;
+      --ok:#4cc9a0; --ok-soft:#10312a; --warn:#f0b24a; --warn-soft:#3a2c10; --dg:#ff7b7b; --dg-soft:#3a1717;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;min-height:100vh;min-height:100dvh}
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none}
+  [hidden]{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  :focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 45%,transparent);outline-offset:2px;border-radius:8px}
+
+  /* ---------- 共用元件 ---------- */
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-mark{width:34px;height:34px;border-radius:9px;background:var(--ac);display:grid;place-items:center;flex:none}
+  .brand-mark svg{width:20px;height:20px}
+  .brand-name{font-weight:900;letter-spacing:.5px;font-size:20px;line-height:1}
+  .brand-sub{font-size:12px;color:var(--mu);margin-top:3px;letter-spacing:.3px}
+  .btn{height:48px;padding:0 20px;border-radius:12px;font-weight:800;border:1.5px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .08s,background .15s,border-color .15s}
+  .btn:hover{border-color:color-mix(in srgb,var(--ink) 25%,var(--line))}
+  .btn:active{transform:scale(.98)}
+  .btn.pri{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
+  .btn.pri:hover{background:var(--ac-d);border-color:var(--ac-d)}
+  .btn.dg{color:var(--dg);border-color:color-mix(in srgb,var(--dg) 45%,var(--line));background:var(--surface)}
+  .btn.dg:hover{background:var(--dg-soft)}
+  .btn.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+  .btn.warn:hover{background:var(--warn-soft)}
+  .btn.sm{height:38px;padding:0 14px;font-size:14px;border-radius:10px}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  .btn svg{width:18px;height:18px;flex:none}
+  .pill{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:800;background:var(--surface2);color:var(--mu);border:1px solid var(--line)}
+  .pill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .pill.run{background:var(--ac-soft);color:var(--ac);border-color:transparent}
+  .pill.run i{animation:pulse 1.4s infinite}
+  .pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+  .pill.hold{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+  .pill.err{background:var(--dg-soft);color:var(--dg);border-color:transparent}
+  @keyframes pulse{50%{opacity:.3}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .card h2{font-size:16px;font-weight:800}
+  .card-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .lbl{font-size:13px;color:var(--mu);font-weight:600}
+  .sw{width:50px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--mu) 35%,var(--surface));position:relative;flex:none;transition:background .15s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+  .sw[aria-checked="true"]{background:var(--ac)}
+  .sw[aria-checked="true"]::after{transform:translateX(20px)}
+  .sw[disabled]{opacity:.45;pointer-events:none}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:none}
+  .row .t{font-weight:700}
+  .row .d{font-size:13px;color:var(--mu)}
+  .sel,.inp{height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 14px;width:100%;font-weight:700;appearance:none;-webkit-appearance:none}
+  .sel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%235d697e' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.500l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+  .sel:focus,.inp:focus{border-color:var(--ac);outline:none}
+
+  /* ---------- 啟動載入 ---------- */
+  #bootMsg{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mu);font-weight:700}
+  .spin-dk{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:rot .7s linear infinite}
+
+  /* ---------- 連線頁 ---------- */
+  #gate{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1fr}
+  .gate-side{display:none;background:linear-gradient(160deg,#1f4fa8 0%,#142f66 100%);color:#fff;padding:48px 56px;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+  .gate-side::before{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;border:60px solid rgba(255,255,255,.06)}
+  .gate-side::after{content:"";position:absolute;right:20px;bottom:20px;width:220px;height:220px;border-radius:50%;border:40px solid rgba(255,255,255,.05)}
+  .gate-side .brand-mark{background:#fff}
+  .gate-side .brand-sub{color:rgba(255,255,255,.7)}
+  .gate-side h1{font-size:34px;line-height:1.25;font-weight:900;margin-bottom:14px;max-width:420px}
+  .gate-side p{color:rgba(255,255,255,.78);max-width:400px;font-size:16px}
+  .steps{display:grid;gap:14px;list-style:none;position:relative;z-index:1}
+  .steps li{display:flex;gap:14px;align-items:flex-start;font-size:15px;color:rgba(255,255,255,.9)}
+  .steps b{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:14px;flex:none}
+  .gate-main{display:flex;flex-direction:column;justify-content:center;padding:28px 22px 36px;max-width:520px;width:100%;margin:0 auto}
+  .gate-main .brand{margin-bottom:36px}
+  .gate-main h2{font-size:26px;font-weight:900;line-height:1.3;margin-bottom:8px}
+  .gate-main .sub{color:var(--mu);margin-bottom:26px}
+  .codebox{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+  .codebox input{height:68px;width:100%;min-width:0;text-align:center;font-size:30px;font-weight:800;border-radius:14px;border:2px solid var(--line);background:var(--surface);caret-color:var(--ac);transition:border-color .12s,box-shadow .12s;font-variant-numeric:tabular-nums}
+  .codebox input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 18%,transparent)}
+  .codebox input.f{border-color:color-mix(in srgb,var(--ac) 50%,var(--line))}
+  .codebox.err input{border-color:var(--dg);background:var(--dg-soft)}
+  .codebox.err{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+  .gate-msg{min-height:44px;font-size:14px;color:var(--mu);display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+  .gate-msg.err{color:var(--dg)}
+  .gate-main .btn.pri{width:100%;height:56px;font-size:17px}
+  .gate-help{margin-top:26px;padding:16px 18px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);font-size:14px;color:var(--mu)}
+  .gate-help b{color:var(--ink)}
+  .gate-help ol{padding-left:20px;margin-top:6px}
+  .gate-foot{margin-top:28px;text-align:center;font-size:12.5px;color:var(--mu)}
+  .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:rot .7s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  @media (min-width:900px){
+    #gate{grid-template-columns:minmax(380px,46%) 1fr}
+    .gate-side{display:flex}
+    .gate-main .brand{display:none}
+    .gate-main{padding:48px}
+  }
+
+  /* ---------- 主控台殼 ---------- */
+  #app{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr)}
+  #app>div{min-width:0}
+  .side{display:none}
+  .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .top .brand-name{font-size:17px}
+  .top .brand-mark{width:30px;height:30px}
+  .top-right{display:flex;align-items:center;gap:8px;min-width:0}
+  .ctrl-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;font-size:12.5px;font-weight:800;white-space:nowrap;border:1px solid var(--line);background:var(--surface)}
+  .ctrl-pill.ctrl{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
+  .ctrl-pill.view{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,var(--line))}
+  .ctrl-pill.off{background:var(--dg-soft);color:var(--dg);border-color:color-mix(in srgb,var(--dg) 30%,var(--line))}
+  @media (max-width:460px){.ctrl-pill .txt-extra{display:none}}
+  .devchip{display:flex;align-items:center;gap:8px;min-width:0;max-width:210px;padding:6px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:left;transition:border-color .15s}
+  .devchip:hover{border-color:var(--ac)}
+  .devchip .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 3px var(--ok-soft)}
+  .devchip .dot.off{background:var(--dg);box-shadow:0 0 0 3px var(--dg-soft)}
+  .devchip .nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .devchip .cd{font-size:11.5px;color:var(--mu);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .page-title{display:none}
+  main{padding:16px 16px 100px;max-width:1280px;width:100%;margin:0 auto}
+  .view{animation:fade .2s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:62px;font-size:12px;font-weight:700;color:var(--mu);position:relative}
+  .tab svg{width:24px;height:24px}
+  .tab[aria-current="page"]{color:var(--ac)}
+  .tab[aria-current="page"]::before{content:"";position:absolute;top:0;width:34px;height:3px;border-radius:0 0 3px 3px;background:var(--ac)}
+
+  @media (min-width:760px){
+    #app{grid-template-columns:232px minmax(0,1fr)}
+    .side{display:flex;flex-direction:column;justify-content:space-between;position:sticky;top:0;height:100vh;height:100dvh;padding:24px 16px;background:var(--surface);border-right:1px solid var(--line)}
+    .side .brand{padding:0 8px;margin-bottom:28px}
+    .nav{display:grid;gap:4px}
+    .nav button{display:flex;align-items:center;gap:12px;height:46px;padding:0 14px;border-radius:12px;font-weight:700;color:var(--mu);text-align:left}
+    .nav button svg{width:22px;height:22px}
+    .nav button:hover{background:var(--surface2);color:var(--ink)}
+    .nav button[aria-current="page"]{background:var(--ac-soft);color:var(--ac)}
+    .side-foot{font-size:12.5px;color:var(--mu);padding:0 8px;display:grid;gap:8px}
+    .top{padding:14px 32px}
+    .top .brand{display:none}
+    .page-title{display:block;font-size:22px;font-weight:900}
+    main{padding:24px 32px 48px}
+    .tabs{display:none}
+  }
+
+  /* ---------- 狀態提示橫幅 ---------- */
+  .banner{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);margin-bottom:16px;font-size:13.5px;font-weight:700;line-height:1.45}
+  .banner.view{background:var(--warn-soft);color:#7a4b00;border-color:color-mix(in srgb,var(--warn) 35%,var(--line))}
+  .banner.err{background:var(--dg-soft);color:var(--dg);border-color:color-mix(in srgb,var(--dg) 35%,var(--line))}
+  .banner.info{background:var(--ac-soft);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 30%,var(--line))}
+  @media (prefers-color-scheme:dark){.banner.view{color:#fcd38d}}
+
+  /* ---------- 總覽 ---------- */
+  .ov{display:grid;gap:16px;grid-template-areas:"hero" "ctrl" "chart" "notif"}
+  .a-hero{grid-area:hero}.a-chart{grid-area:chart}.a-ctrl{grid-area:ctrl}.a-notif{grid-area:notif}
+  .a-side{display:contents}
+  @media (min-width:760px){.ov{grid-template-columns:1fr 1fr;grid-template-areas:"hero hero" "chart chart" "ctrl notif"}}
+  @media (min-width:1120px){
+    .ov{grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;grid-template-areas:"hero side" "chart side"}
+    .a-side{display:flex;flex-direction:column;gap:16px;grid-area:side;align-self:start}
+    .a-ctrl,.a-notif{grid-area:auto}
+  }
+  .hero{padding:22px}
+  .hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+  .hero-main{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin:6px 0 18px}
+  .pv{font-size:76px;font-weight:900;line-height:1;letter-spacing:-2px}
+  .pv small{font-size:28px;font-weight:700;color:var(--mu);letter-spacing:0;margin-left:4px}
+  .sv{padding-bottom:10px}
+  .sv .v{font-size:30px;font-weight:800;line-height:1.1;color:var(--ac)}
+  .sv .v small{font-size:16px;color:var(--mu);font-weight:700}
+  .prog{height:10px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:var(--ac);border-radius:5px;transition:width .5s}
+  .prog-meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);font-weight:600;margin:8px 0 18px;gap:8px;flex-wrap:wrap}
+  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .fact{padding:12px 14px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}
+  .fact .k{font-size:12.5px;color:var(--mu);font-weight:600}
+  .fact .v{font-size:19px;font-weight:800;margin-top:1px}
+  @media (min-width:560px){.facts{grid-template-columns:repeat(4,1fr)}}
+  .chart-legend{display:flex;gap:16px;font-size:13px;color:var(--mu);font-weight:600;flex-wrap:wrap}
+  .chart-legend span{display:inline-flex;align-items:center;gap:6px}
+  .chart-legend i{width:18px;height:0;border-top:3px solid var(--ac);border-radius:2px}
+  .chart-legend i.d{border-top:2.5px dashed var(--mu);opacity:.8}
+  #chart,.chart{width:100%;min-height:220px}
+  .ctrl-note{font-size:13px;color:var(--mu);margin-top:12px;display:flex;gap:8px;align-items:flex-start}
+  .ctrl-actions{display:grid;gap:10px;margin-top:14px}
+  .ctrl-actions.two{grid-template-columns:1fr 1fr}
+  .ctrl-actions .btn{height:54px;font-size:16px}
+  .stat-line{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);font-size:13.5px;color:var(--mu);margin-bottom:14px}
+  .stat-line b{color:var(--ink)}
+  .stat-line .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+  .stat-line .dot.off{background:var(--mu)}
+
+  /* ---------- 程式 ---------- */
+  .grid-p{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+  .pc{display:flex;flex-direction:column;gap:12px;padding:16px;min-width:0;transition:border-color .15s,box-shadow .15s}
+  .pc:hover{border-color:color-mix(in srgb,var(--ac) 45%,var(--line))}
+  .pc.running{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent),var(--shadow)}
+  .pc.slave{opacity:.82;border-style:dashed}
+  .pc-body{display:flex;flex-direction:column;gap:10px;text-align:left;width:100%;min-width:0}
+  .pc .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .pc .code,.ed-code{font-size:13px;font-weight:800;color:var(--ac);background:var(--ac-soft);padding:2px 10px;border-radius:8px}
+  .pc .nm{font-size:18px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc .mini{display:block;height:78px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+  .pc .meta{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--mu);font-weight:600}
+  .pc-acts{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px}
+  .pc-acts .btn{height:44px;padding:0 8px}
+  .padd{min-height:150px;border-radius:var(--radius);border:2px dashed color-mix(in srgb,var(--ac) 45%,var(--line));color:var(--ac);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:16px}
+  .padd:hover{background:var(--ac-soft)}
+  .padd svg{width:30px;height:30px}
+  .empties{margin-top:22px}
+  .empties .lbl{margin-bottom:10px}
+  .empties .chips{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  .echip{height:48px;border-radius:12px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:800;color:var(--mu)}
+  .echip:hover{border-color:var(--ac);color:var(--ac);background:var(--ac-soft)}
+  .p-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+  .p-bar .t{font-size:14px;color:var(--mu)}
+
+  /* ---------- 程式編輯 ---------- */
+  .ed{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prev" "segs" "bar"}
+  .ed-head{grid-area:head;display:grid;gap:10px;grid-template-columns:76px minmax(0,1fr)}
+  .ed-head .ed-sfx{grid-column:1/-1}
+  @media (min-width:560px){
+    .ed-head{grid-template-columns:82px 136px minmax(0,1fr)}
+    .ed-head .ed-sfx{grid-column:auto}
+  }
+  .ed-back{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .ed-head label,.ed-head .field-ro{display:grid;gap:6px;font-size:13px;color:var(--mu);font-weight:700;min-width:0}
+  .ed-head .inp,.ed-head .sel{color:var(--ink);font-size:16px}
+  .ed-head .inp.err{border-color:var(--dg);background:var(--dg-soft)}
+  .ro-val{height:48px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ac);font-size:16px;font-weight:800;user-select:none}
+  .ed-name-extra{grid-column:1/-1;display:grid;gap:4px;margin-top:-2px}
+  .name-meta{font-size:12.5px;color:var(--mu);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .name-meta.err{color:var(--dg);font-weight:700}
+  .ed-prev{grid-area:prev;padding:16px;min-width:0}
+  .ed-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+  .ed-stats .fact{padding:8px 10px}
+  .ed-stats .v{font-size:15px}
+  .chain-note{padding:10px 14px;border-radius:12px;background:var(--ac-soft);color:var(--ac);font-size:13px;font-weight:700;margin-top:10px}
+  .ed-segs{grid-area:segs;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;min-width:0}
+  .seg-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .seg-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .seg-hd b{font-size:15px;white-space:nowrap}
+  .kind{font-size:12.5px;font-weight:800;padding:2px 9px;border-radius:8px;white-space:nowrap;background:var(--ok-soft);color:var(--ok)}
+  .kind.up{background:var(--warn-soft);color:var(--warn)}
+  .kind.down{background:var(--ac-soft);color:var(--ac)}
+  .seg-rate{font-size:12.5px;color:var(--mu);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--mu)}
+  .ib:hover{background:var(--surface2);color:var(--ink)}
+  .ib.dg{color:var(--dg)}
+  .ib[disabled]{opacity:.3;pointer-events:none}
+  .ib svg{width:18px;height:18px}
+  .fields{display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:460px){.fields{grid-template-columns:170px 1fr}}
+  .field{min-width:0}
+  .field>span{display:block;font-size:12.5px;color:var(--mu);font-weight:700;margin-bottom:5px}
+  .stepper{display:flex;align-items:stretch;height:48px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+  .stepper:focus-within{border-color:var(--ac)}
+  .stepper button{width:36px;flex:none;font-size:20px;font-weight:700;background:var(--surface2);color:var(--ac);touch-action:manipulation}
+  .stepper input{flex:1;width:100%;min-width:0;border:none;outline:none;background:transparent;text-align:center;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+  .tm-wrap{display:flex;align-items:center;gap:6px}
+  .tm-pair{display:flex;align-items:center;gap:4px;flex:1;height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:0 8px}
+  .tm-pair:focus-within{border-color:var(--ac)}
+  .tm-pair input{width:100%;min-width:0;border:none;outline:none;background:transparent;text-align:center;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+  .tm-pair span{font-size:12.5px;color:var(--mu);font-weight:700;white-space:nowrap}
+  .hold-btn{height:48px;padding:0 11px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);font-size:12.5px;font-weight:800;color:var(--mu);white-space:nowrap}
+  .hold-btn.on{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+  .field small{display:block;font-size:12px;color:var(--mu);margin-top:4px}
+  .add-seg{height:50px;border-radius:14px;border:2px dashed color-mix(in srgb,var(--ac) 45%,var(--line));color:var(--ac);font-weight:800}
+  .add-seg:hover{background:var(--ac-soft)}
+  .add-seg[disabled]{opacity:.4;pointer-events:none}
+  .ed-bar{grid-area:bar;position:sticky;bottom:calc(62px + env(safe-area-inset-bottom));z-index:15;margin:0 -16px;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 2fr;gap:10px}
+  .ed-bar .btn{height:50px}
+  .ed-bar .msg{grid-column:1/-1;font-size:13px;color:var(--mu);text-align:center}
+  body.editing #toast{bottom:160px}
+  @media (max-width:759px){.ed-bar .msg:not(.warn){display:none}body.editing #toast{bottom:144px}}
+  @media (min-width:760px){
+    .ed-bar{bottom:0;margin:0;padding:12px 0;grid-template-columns:1fr 160px 200px;align-items:center}
+    .ed-bar .msg{grid-column:auto;text-align:left;order:-1}
+    body.editing #toast{bottom:96px}
+  }
+  @media (min-width:1040px){
+    .ed{grid-template-columns:minmax(380px,480px) minmax(0,1fr);grid-template-areas:"head head" "segs prev" "bar bar";align-items:start}
+    .ed-head{grid-template-columns:86px 142px minmax(260px,1fr)}
+    .ed-prev{position:sticky;top:88px}
+  }
+
+  /* ---------- 預約 / 紀錄 / 裝置 ---------- */
+  .two-col{display:grid;gap:16px}
+  @media (min-width:960px){.two-col{grid-template-columns:380px 1fr;align-items:start}.two-col.rev{grid-template-columns:1fr 380px}}
+  .form{display:grid;gap:14px}
+  .form label{display:grid;gap:6px;font-size:13px;color:var(--mu);font-weight:700}
+  .quick-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .qchip{height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-size:12.5px;font-weight:700}
+  .qchip:hover{border-color:var(--ac);color:var(--ac);background:var(--ac-soft)}
+  .dt-pick-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:15.5px;font-weight:700;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .dt-pick-btn:hover{border-color:var(--ac)}
+  .dt-pick-btn:focus-visible{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 16%,transparent);outline:none}
+  .dt-pick-btn .dt-l{display:flex;align-items:center;gap:8px;min-width:0}
+  .dt-pick-btn .dt-l .num{white-space:nowrap;overflow-wrap:normal}
+  .dt-pick-btn svg{width:18px;height:18px;color:var(--ac);flex:none}
+  .dt-pick-btn .dt-tag{font-size:12px;font-weight:800;color:var(--ac);background:var(--ac-soft);padding:3px 9px;border-radius:8px;white-space:nowrap;flex:none}
+  .dt-cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .dt-cal-hd b{font-size:15px}
+  .dt-wds,.dt-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .dt-wds span{font-size:12px;color:var(--mu);font-weight:700;padding:4px 0}
+  .dt-day{height:36px;padding:0;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--ink);display:grid;place-items:center;border:1px solid transparent;white-space:nowrap;overflow-wrap:normal}
+  .dt-day:hover:not(:disabled){background:var(--ac-soft);color:var(--ac)}
+  .dt-day.today{border-color:var(--ac)}
+  .dt-day.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+  .dt-day:disabled{opacity:.3;cursor:not-allowed}
+  .dt-tm-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:12px}
+  .dt-tm-grid .sel{height:46px;font-size:18px;font-weight:800;text-align:center}
+  .dt-prev-bar{margin-top:12px;padding:9px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700}
+  .dt-prev-bar .num{white-space:nowrap;overflow-wrap:normal}
+  .dt-prev-bar.err{background:var(--dg-soft);border-color:color-mix(in srgb,var(--dg) 35%,transparent);color:var(--dg)}
+  @media (max-width:420px){.dt-pick-btn{font-size:14px;padding:8px 10px;gap:6px}.dt-pick-btn .dt-tag{padding:2px 7px;font-size:11px}}
+  .sch{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+  .sch:first-child{border-top:none}
+  .sch .tm{font-size:24px;font-weight:900;min-width:84px}
+  .sch .info{flex:1;min-width:0}
+  .sch .info b{display:block}
+  .sch .info span{font-size:13px;color:var(--mu)}
+  .empty-note{padding:34px 10px;text-align:center;color:var(--mu)}
+  .empty-note svg{width:40px;height:40px;margin-bottom:8px;opacity:.5}
+  .two-col>*{min-width:0}
+  .kv{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:18px}
+  @media (min-width:480px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .fact .v{overflow-wrap:anywhere}
+  .kv .fact .v{font-size:20px}
+  .rec-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+  .rec-tab{flex:none;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);text-align:left;min-width:165px}
+  .rec-tab b{display:block;font-size:14px}
+  .rec-tab span{display:block;font-size:12px;color:var(--mu)}
+  .rec-tab.on{border-color:var(--ac);background:var(--ac-soft)}
+  .seg-table{width:100%;border-collapse:collapse;font-size:14.5px}
+  .seg-table th{text-align:left;font-size:12.5px;color:var(--mu);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .seg-table td{padding:11px 10px;border-bottom:1px solid var(--line);font-weight:700}
+  .seg-table tr:last-child td{border-bottom:none}
+  .bind{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line);gap:12px}
+  .bind:first-of-type{border-top:none}
+  .bind .l{display:flex;align-items:center;gap:12px;min-width:0}
+  .bind .ic{width:38px;height:38px;border-radius:10px;background:var(--ac-soft);color:var(--ac);display:grid;place-items:center;flex:none}
+  .bind .ic svg{width:20px;height:20px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+  .rlog-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .rlog-item:first-child{border-top:none}
+  .dev-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);text-align:left;margin-bottom:8px}
+  .dev-pick.on{border-color:var(--ac);background:var(--ac-soft)}
+
+  /* ---------- 對話框 / Toast ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(8,14,28,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .15s}
+  @keyframes fadeIn{from{opacity:0}}
+  .sheet{background:var(--surface);width:100%;max-width:460px;max-height:90dvh;overflow-y:auto;overflow-wrap:anywhere;border-radius:22px 22px 0 0;padding:24px 22px;padding-bottom:max(24px,env(safe-area-inset-bottom));animation:up .2s ease}
+  @keyframes up{from{transform:translateY(30px);opacity:0}}
+  .sheet h3{font-size:20px;font-weight:900;margin-bottom:6px}
+  .sheet p{color:var(--mu);margin-bottom:16px}
+  .sheet .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .sheet .btns .btn{height:50px}
+  @media (min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}}
+  #toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:24px;font-weight:700;font-size:14.5px;z-index:90;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px);text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (min-width:760px){#toast{bottom:32px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="bootMsg">
+  <div class="spin-dk"></div>
+  <span>正在恢復電爐連線狀態…</span>
+</div>
+
+<!-- ============ 連線頁 ============ -->
+<section id="gate" hidden>
+  <aside class="gate-side">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#1f4fa8" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+      <div><div class="brand-name">SUNRISE</div><div class="brand-sub">陽昇電熱 · 電爐遠端控制</div></div>
+    </div>
+    <div style="position:relative;z-index:1">
+      <h1>隨時隨地，掌握每一爐燒成</h1>
+      <p>輸入控制器螢幕上的 6 位數驗證碼，即可在手機或電腦上查看爐溫、編輯程式、啟停與預約燒成。</p>
+    </div>
+    <ol class="steps">
+      <li><b>1</b><span>確認控制器已連上 Wi-Fi 並顯示雲端在線</span></li>
+      <li><b>2</b><span>在控制器點「遠端配對 / 顯示驗證碼」</span></li>
+      <li><b>3</b><span>於右側輸入畫面上的 6 位數字</span></li>
+    </ol>
+  </aside>
+
+  <div class="gate-main">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+      <div><div class="brand-name">SUNRISE</div><div class="brand-sub">陽昇電熱 · 電爐遠端控制</div></div>
+    </div>
+    <h2>連線到您的電爐</h2>
+    <p class="sub">輸入控制器螢幕上顯示的 6 位數驗證碼</p>
+
+    <form id="codeForm" autocomplete="off" novalidate>
+      <div class="codebox" id="codebox" role="group" aria-label="6 位數驗證碼">
+        <input inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" aria-label="第 1 碼" />
+        <input inputmode="numeric" pattern="[0-9]*" aria-label="第 2 碼" />
+        <input inputmode="numeric" pattern="[0-9]*" aria-label="第 3 碼" />
+        <input inputmode="numeric" pattern="[0-9]*" aria-label="第 4 碼" />
+        <input inputmode="numeric" pattern="[0-9]*" aria-label="第 5 碼" />
+        <input inputmode="numeric" pattern="[0-9]*" aria-label="第 6 碼" />
+      </div>
+      <div class="gate-msg" id="gateMsg" role="status">驗證碼有效 5 分鐘，可直接貼上 6 位數。</div>
+      <button class="btn pri" id="gateBtn" type="submit" disabled>連線</button>
+    </form>
+
+    <div class="gate-help">
+      <b>找不到驗證碼？</b>
+      <ol>
+        <li>確認控制器右上角雲端圖示正常連線</li>
+        <li>在控制器開啟「遠端配對」，並停留在驗證碼畫面</li>
+        <li>若逾時請重新進入一次，系統會產生新的 6 位數字</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 主控台 ============ -->
+<div id="app" hidden>
+  <aside class="side">
+    <div>
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+        <div><div class="brand-name">SUNRISE</div><div class="brand-sub">遠端控制台</div></div>
+      </div>
+      <nav class="nav" id="sideNav"></nav>
+    </div>
+    <div class="side-foot">
+      <button class="btn sm" id="bindSide">+ 綁定新電爐</button>
+      <button class="btn sm" id="unpairSide">解除目前配對</button>
+    </div>
+  </aside>
+
+  <div>
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+        <div class="brand-name">SUNRISE</div>
+      </div>
+      <h1 class="page-title" id="pageTitle">總覽</h1>
+      <div class="top-right">
+        <span class="ctrl-pill" id="ctrlPill">連線中</span>
+        <button type="button" class="devchip" id="devChip" title="點擊切換或綁定電爐">
+          <span class="dot" id="devDot"></span>
+          <div style="min-width:0"><div class="nm" id="devChipName">--</div><div class="cd mono" id="devChipCode">--</div></div>
+        </button>
+      </div>
+    </header>
+    <main id="main"></main>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="主要導覽"></nav>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modalHost"></div>
+
+<script>
+(function(){
+"use strict";
+
+const $=(s,r=document)=>r.querySelector(s);
+const pad=n=>String(n).padStart(2,"0");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CLIENT_ID="w_"+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const MAX_CHAIN_SEGS=144;
+
+const ICON={
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6.500 6 11a6 6 0 0 1-12 0c0-2.200 1-3.800 2.200-5.200.4 1.800 1.400 2.600 2.300 2.600C11 8.800 10.500 6 12 3z"/></svg>',
+  prog:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 18 9 11 13 15 21 6"/><polyline points="15 6 21 6 21 12"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="5" width="17" height="15" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg>',
+  rec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg>',
+  dev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.500v13a1 1 0 0 0 1.500.9l10-6.500a1 1 0 0 0 0-1.700l-10-6.500A1 1 0 0 0 8 5.500z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.200"/><rect x="14" y="5" width="4" height="14" rx="1.200"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  line:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.500c0 4-4 7-9 7-1 0-2-.1-2.900-.4L5 20l1.200-3.400C4.500 15.500 3 13.700 3 11.500c0-4 4-7 9-7s9 3 9 7z"/></svg>',
+  pc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  wifi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0M5.500 12.500a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.500" r=".8" fill="currentColor"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.500v.1"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></svg>'
+};
+
+const NAV=[
+  {id:"overview",t:"總覽",ic:ICON.home},
+  {id:"programs",t:"程式",ic:ICON.prog},
+  {id:"schedule",t:"預約",ic:ICON.cal},
+  {id:"records",t:"紀錄",ic:ICON.rec},
+  {id:"device",t:"裝置",ic:ICON.dev}
+];
+
+const ST={
+  route:"overview",
+  devices:[],
+  curDevCode:localStorage.getItem("sr_last_dev")||"",
+  progDataByDev:{},
+  recordsByDev:{},
+  rlogsByDev:{},
+  selRecIdx:0,
+  ovPickPtn:1,
+  liveWatch:localStorage.getItem("sr_live_watch")!=="0",
+  ctrl:{isController:true,viewerCount:1,controllerIp:"",controllerSince:"",initialized:false},
+  ed:null,
+  ws:null,
+  wsDev:"",
+  wsRetryTimer:0,
+  wsPingTimer:0,
+  wsRetryCount:0,
+  liveTimer:0
+};
+
+/* ---------- HTTP API ---------- */
+async function api(path,opts={}){
+  const hdrs=Object.assign({"X-Client-Id":CLIENT_ID},opts.headers||{});
+  if(opts.body && !hdrs["Content-Type"]) hdrs["Content-Type"]="application/json";
+  const res=await fetch(path,Object.assign({credentials:"same-origin",cache:"no-store"},opts,{headers:hdrs}));
+  let j={};
+  try{ j=await res.json(); }catch{ j={ok:false,error:"伺服器回應格式錯誤"}; }
+  if(!res.ok || !j.ok){
+    const msg=j.error||("HTTP "+res.status);
+    throw new Error(msg);
+  }
+  return j;
+}
+
+/* ---------- ESP32 程式命名規則（詞庫下拉 + 英數字後綴，上限 31 bytes） ---------- */
+const ESP32_PRESET_WORDS=["程式","素燒","釉燒","燒結","退火","持溫","高溫","乾燥","陶瓷","預熱","升溫","降溫","實驗","樣品","測試","氧化燒成","高溫瓷燒","熱熔退火","燒結曲線","1號","2號"];
+const _utf8Enc=new TextEncoder();
+const utf8ByteLen=s=>_utf8Enc.encode(String(s||"")).length;
+function clipUtf8Bytes(s,maxB=31){
+  let out="",used=0;
+  for(const ch of String(s||"")){
+    const bl=_utf8Enc.encode(ch).length;
+    if(used+bl>maxB) break;
+    out+=ch; used+=bl;
+  }
+  return out;
+}
+function composeProgramName(word,suffix){
+  const w=String(word||"").trim(),s=String(suffix||"").trim();
+  if(w&&s) return `${w} ${s}`;
+  return w||s;
+}
+function splitProgramName(full){
+  const s=String(full||"").trim();
+  if(!s) return {word:"",suffix:""};
+  const sorted=[...ESP32_PRESET_WORDS].sort((a,b)=>b.length-a.length);
+  for(const w of sorted){
+    if(s===w) return {word:w,suffix:""};
+    if(s.startsWith(w)) return {word:w,suffix:s.slice(w.length).replace(/^\s+/,"")};
+  }
+  return {word:"",suffix:s};
+}
+
+/* ---------- TAIE DB5090 時間與 8段串接規則 ---------- */
+function tmToMinutes(tm){
+  tm=Number(tm);
+  if(!Number.isFinite(tm)||tm<0||tm===9959) return 0;
+  return Math.floor(tm/100)*60+(tm%100);
+}
+function fmtTM(tm){
+  tm=Number(tm);
+  if(tm===9959) return "持續持溫";
+  if(!Number.isFinite(tm)||tm<0) return "--";
+  if(tm===0) return "00:00 直跳";
+  return `${pad(Math.floor(tm/100))}:${pad(tm%100)}`;
+}
+function fmtHM(m){
+  m=Math.max(0,Math.round(m));
+  return `${Math.floor(m/60)} 時 ${pad(m%60)} 分`;
+}
+function fmtSecHM(sec){
+  sec=Math.max(0,Math.round(sec));
+  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  return h>0?`${h} 時 ${pad(m)} 分`:`${m} 分 ${pad(s)} 秒`;
+}
+function normGroups(progsRaw){
+  const byId=new Map();
+  if(Array.isArray(progsRaw)){
+    progsRaw.forEach((p,idx)=>{
+      if(!p||typeof p!=="object") return;
+      const id=Math.max(1,Math.min(18,Number(p.id||idx+1)|0));
+      const nm=String(p.nm||`P${pad(id)}`).trim()||`P${pad(id)}`;
+      const segs=[];
+      if(Array.isArray(p.segs)){
+        for(const s of p.segs.slice(0,8)){
+          if(Array.isArray(s)&&s.length>=2){
+            const tm=Number(s[1]);
+            if(tm>=0) segs.push({sv:Number(s[0])||0,tm,out:s.length>=3?Math.max(0,Math.min(1000,Number(s[2]))):1000});
+          }else if(s&&typeof s==="object"&&Number(s.tm)>=0){
+            segs.push({sv:Number(s.sv)||0,tm:Number(s.tm),out:s.out!=null?Math.max(0,Math.min(1000,Number(s.out))):1000});
+          }
+        }
+      }
+      byId.set(id,{id,nm,segs});
+    });
+  }
+  const out=[];
+  for(let i=1;i<=18;i++) out.push(byId.get(i)||{id:i,nm:`P${pad(i)}`,segs:[]});
+  return out;
+}
+function getProgBundle(devCode){
+  const d=getDev(devCode);
+  const b=ST.progDataByDev[devCode];
+  if(b){
+    if(d){
+      b.lspl=Number(d.lspl!=null?d.lspl:b.lspl);
+      b.uspl=Number(d.uspl!=null?d.uspl:b.uspl);
+      b.unit=Number(d.unit!=null?d.unit:b.unit);
+      if(d.favMask!=null) b.fav=Number(d.favMask);
+    }
+    return b;
+  }
+  return {lspl:d?d.lspl:0,uspl:d?d.uspl:1280,unit:d?d.unit:0,fav:d?d.favMask:3,groups:normGroups([])};
+}
+function doesChainNext(groups,id1){
+  if(id1<1||id1>=18) return false;
+  return groups[id1-1].segs.length===8 && groups[id1].segs.length>0;
+}
+function getConsumedBy(groups,id1){
+  if(id1<=1) return 0;
+  let cur=id1;
+  while(cur>1 && doesChainNext(groups,cur-1)) cur--;
+  return cur<id1?cur:0;
+}
+function getMergedProgram(groups,startId){
+  startId=Math.max(1,Math.min(18,startId|0));
+  const groupIds=[];
+  const segs=[];
+  let totalMin=0,maxTemp=-1999,hasHold=false;
+  let cur=startId;
+  while(true){
+    groupIds.push(cur);
+    const g=groups[cur-1];
+    for(const s of g.segs){
+      if(segs.length<MAX_CHAIN_SEGS) segs.push(Object.assign({},s));
+      if(s.sv>maxTemp) maxTemp=s.sv;
+      if(s.tm===9959) hasHold=true;
+      else if(s.tm>0) totalMin+=tmToMinutes(s.tm);
+    }
+    if(!doesChainNext(groups,cur)||groupIds.length>=18) break;
+    cur++;
+  }
+  const codeLabel=groupIds.length<=1?`P${pad(groupIds[0])}`:(groupIds.length===2?`P${pad(groupIds[0])}+P${pad(groupIds[1])}`:`P${pad(groupIds[0])}~P${pad(groupIds[groupIds.length-1])}`);
+  return {
+    id:startId,
+    name:groups[startId-1].nm||`P${pad(startId)}`,
+    codeLabel,
+    groupIds,
+    segs,
+    totalMin,
+    maxTemp:segs.length?maxTemp:25,
+    hasHold
+  };
+}
+function buildCurve(segs,startT=25){
+  let finite=0;
+  for(const s of segs){
+    if(s.tm!==9959 && s.tm>0) finite+=tmToMinutes(s.tm);
+  }
+  const holdSpan=Math.max(15,Math.round((finite||100)*0.15));
+  let t=0,T=startT,maxT=startT,minT=startT;
+  const pts=[{t:0,T:startT,hold:false}];
+  for(const s of segs){
+    const isHold=s.tm===9959;
+    const m=isHold?holdSpan:tmToMinutes(s.tm);
+    if(m===0){
+      pts.push({t,T:s.sv,hold:false});
+    }else{
+      t+=m;
+      pts.push({t,T:s.sv,hold:isHold});
+    }
+    T=s.sv;
+    if(T>maxT) maxT=T;
+    if(T<minT) minT=T;
+  }
+  return {pts,totalMin:t,finiteMin:finite,maxT,minT,hasHold:segs.some(x=>x.tm===9959)};
+}
+function segKind(seg,prevT){
+  if(seg.tm===9959) return {k:"持溫",cls:"",rate:"持續持溫 (∞)"};
+  if(seg.tm===0) return {k:"直跳",cls:"up",rate:"目標直接跳段"};
+  const d=seg.sv-prevT,m=tmToMinutes(seg.tm);
+  const r=m?((d/m).toFixed(1).replace(/\.0$/,"")):"0";
+  if(d>0) return {k:"升溫",cls:"up",rate:`+${r}°/分`};
+  if(d<0) return {k:"降溫",cls:"down",rate:`${r}°/分`};
+  return {k:"恆溫",cls:"",rate:"保持目標溫度"};
+}
+
+/* ---------- 曲線繪圖 ---------- */
+function plotSVG(planPts,actualPts,opts={}){
+  const W=opts.w||600,H=opts.h||220,P={t:16,r:18,b:28,l:46},iw=W-P.l-P.r,ih=H-P.t-P.b;
+  const allT=[];
+  for(const p of (planPts||[])) allT.push(p.T);
+  for(const a of (actualPts||[])) allT.push(a[1]);
+  if(opts.targetTemp!=null) allT.push(opts.targetTemp);
+  if(!allT.length) allT.push(0,100);
+  let yMin=Math.min(0,...allT),yMax=Math.max(...allT);
+  if(yMax-yMin<40){ yMin=Math.max(-200,Math.floor(yMin/10)*10-20); yMax=yMin+60; }
+  else { yMin=Math.floor(yMin/50)*50; yMax=Math.ceil((yMax*1.08)/50)*50; }
+  const maxPlanT=(planPts&&planPts.length)?planPts[planPts.length-1].t:0;
+  const maxActT=(actualPts&&actualPts.length)?actualPts[actualPts.length-1][0]:0;
+  const maxX=Math.max(1,maxPlanT,maxActT);
+  const sx=x=>P.l+(x/maxX)*iw;
+  const sy=y=>P.t+(1-(y-yMin)/(yMax-yMin))*ih;
+  const stepY=Math.max(50,Math.ceil((yMax-yMin)/4/50)*50);
+  let grid="",labels="";
+  for(let y=yMin;y<=yMax;y+=stepY){
+    const yy=sy(y).toFixed(1);
+    grid+=`<line x1="${P.l}" y1="${yy}" x2="${W-P.r}" y2="${yy}" stroke="var(--line)" stroke-dasharray="${y===yMin?'':'4 4'}"/>`;
+    labels+=`<text x="${P.l-7}" y="${+yy+4}" text-anchor="end" font-size="11" fill="var(--mu)">${y}°</text>`;
+  }
+  const ts=[0,.25,.5,.75,1].map(k=>Math.round(maxX*k));
+  const usedX=new Set();
+  ts.forEach((m,i)=>{
+    if(usedX.has(m)&&i>0) return; usedX.add(m);
+    const xx=sx(m).toFixed(1),txt=m>=60?`${Math.floor(m/60)}h${m%60?pad(m%60):""}`:`${m}m`;
+    labels+=`<text x="${xx}" y="${H-6}" text-anchor="${i===0?"start":i===4?"end":"middle"}" font-size="11" fill="var(--mu)">${txt}</text>`;
+  });
+  let planEl="";
+  if(planPts&&planPts.length>=2){
+    const pD=planPts.map((p,i)=>`${i?"L":"M"}${sx(p.t).toFixed(1)},${sy(p.T).toFixed(1)}`).join(" ");
+    const hasAct=actualPts&&actualPts.length>0;
+    const cls=hasAct?"":'filter:none;';
+    planEl=`<path d="${pD}" fill="none" stroke="${hasAct?"var(--mu)":"var(--ac)"}" stroke-width="${hasAct?2:2.6}" ${hasAct?'stroke-dasharray="6 5" opacity=".75"':""}/>`;
+    if(!hasAct){
+      const pArea=`${pD} L${sx(maxPlanT).toFixed(1)},${sy(yMin).toFixed(1)} L${sx(0).toFixed(1)},${sy(yMin).toFixed(1)} Z`;
+      planEl=`<path d="${pArea}" fill="var(--ac)" opacity=".10"/>`+planEl;
+    }
+    const last=planPts[planPts.length-1];
+    if(last&&last.hold){
+      planEl+=`<text x="${(sx(last.t)-4).toFixed(1)}" y="${(sy(last.T)-8).toFixed(1)}" text-anchor="end" font-size="11" font-weight="800" fill="var(--ok)">∞ 持溫</text>`;
+    }
+  }else if(opts.targetTemp!=null){
+    const yy=sy(opts.targetTemp).toFixed(1);
+    planEl=`<line x1="${P.l}" y1="${yy}" x2="${W-P.r}" y2="${yy}" stroke="var(--mu)" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>`;
+  }
+  let actEl="";
+  if(actualPts&&actualPts.length){
+    const aPts=actualPts.map(a=>[sx(a[0]),sy(a[1])]);
+    const aD=aPts.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    const last=aPts[aPts.length-1];
+    const area=`${aD} L${last[0].toFixed(1)},${sy(yMin).toFixed(1)} L${aPts[0][0].toFixed(1)},${sy(yMin).toFixed(1)} Z`;
+    actEl=`<path d="${area}" fill="var(--ac)" opacity=".13"/>
+      <path d="${aD}" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="var(--ac)"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="9" fill="var(--ac)" opacity=".22"/>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible">${grid}${planEl}${actEl}${labels}</svg>`;
+}
+function plotMini(segs,lspl,uspl){
+  const c=buildCurve(segs,Math.max(lspl||0,25)),W=240,H=76,P=6;
+  const minY=Math.min(0,c.minT),maxY=Math.max(minY+50,c.maxT*1.08),maxT=Math.max(1,c.totalMin);
+  const sx=t=>P+(t/maxT)*(W-P*2),sy=y=>H-P-((y-minY)/(maxY-minY))*(H-P*2);
+  const d=c.pts.map((p,i)=>`${i?"L":"M"}${sx(p.t).toFixed(1)},${sy(p.T).toFixed(1)}`).join(" ");
+  const area=`${d} L${sx(maxT).toFixed(1)},${H-P} L${sx(0).toFixed(1)},${H-P} Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="100%"><path d="${area}" fill="var(--ac)" opacity=".14"/><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+/* ---------- 設備與權限判斷 ---------- */
+function getDev(code){
+  const c=code||ST.curDevCode;
+  return ST.devices.find(x=>x.deviceCode===c)||ST.devices[0]||null;
+}
+function unitStr(d){ return d&&d.unit===1?"℉":"℃"; }
+function devState(d){
+  if(!d) return {t:"未知",cls:""};
+  if(!d.online) return {t:"離線",cls:"err"};
+  if(d.err) return {t:"異常警報",cls:"err"};
+  if(!d.commOk) return {t:"溫控通訊中斷",cls:"hold"};
+  if(d.halted) return {t:"已暫停",cls:"hold"};
+  if(d.running) return {t:d.remSec<0?"持續持溫中":"運轉中",cls:"run"};
+  return {t:"待機",cls:"ok"};
+}
+function canRemoteOperate(d){
+  if(!d) return {ok:false,reason:"尚未綁定電爐"};
+  if(!ST.ctrl.isController) return {ok:false,viewOnly:true,reason:`目前為「僅檢視模式」，控制權正由較晚登入裝置（${ST.ctrl.controllerIp||"其他裝置"}）持有；待對方離線後將自動恢復您的控制權。`};
+  if(!d.online) return {ok:false,reason:"電爐目前離線，僅可瀏覽快取資料與歷史紀錄。"};
+  if(!d.remoteCtrl) return {ok:false,reason:"電爐本機已關閉「允許遠端控制」，僅可檢視狀態，無法從雲端下達控制或寫入程式。"};
+  return {ok:true,reason:""};
+}
+function canManageServer(d){
+  if(!d) return {ok:false,reason:"尚未綁定電爐"};
+  if(!ST.ctrl.isController) return {ok:false,viewOnly:true,reason:`目前為「僅檢視模式」，控制權正由較晚登入裝置（${ST.ctrl.controllerIp||"其他裝置"}）持有；待對方離線後將自動恢復您的控制權。`};
+  return {ok:true,reason:""};
+}
+function statusBannerHTML(d){
+  if(!d) return "";
+  if(!ST.ctrl.isController){
+    return `<div class="banner view">${ICON.warn}<div>僅檢視模式 — 控制權目前由另一台較晚登入的裝置（${esc(ST.ctrl.controllerIp||"其他裝置")}）持有。為避免搶奪控制權，此視窗所有控制功能暫停；對方離線後系統將自動把控制權移交給您。</div></div>`;
+  }
+  if(!d.online){
+    return `<div class="banner err">${ICON.warn}<div>電爐目前離線（最後更新：${esc(d.lastSeenStr||"--")}），無法下達即時指令或寫入程式。</div></div>`;
+  }
+  if(d.err){
+    return `<div class="banner err">${ICON.warn}<div>電爐觸發異常警報，請立即確認爐體狀況。</div></div>`;
+  }
+  if(!d.remoteCtrl){
+    return `<div class="banner view">${ICON.info}<div>電爐螢幕設定為「關閉遠端控制」，目前僅能瀏覽數據，無法從網頁啟動/停止/改寫程式。</div></div>`;
+  }
+  return "";
+}
+function updateHeader(){
+  const d=getDev();
+  const nm=$("#devChipName"),cd=$("#devChipCode"),dot=$("#devDot"),pill=$("#ctrlPill");
+  if(d){
+    nm.textContent=d.deviceName||d.deviceCode;
+    cd.textContent=`${d.deviceCode} · ${d.online?"在線":"離線"}`;
+    dot.className="dot"+(d.online?"":" off");
+  }else{
+    nm.textContent="--"; cd.textContent="--"; dot.className="dot off";
+  }
+  if(!ST.ctrl.isController){
+    pill.className="ctrl-pill view";
+    pill.innerHTML=`<span>👁️ 僅檢視</span><span class="txt-extra">${ST.ctrl.viewerCount>1?`· ${ST.ctrl.viewerCount}人`:""}</span>`;
+  }else if(d && d.online){
+    pill.className="ctrl-pill ctrl";
+    pill.innerHTML=`<span>🟢 控制中</span><span class="txt-extra">${ST.ctrl.viewerCount>1?`· 共${ST.ctrl.viewerCount}裝置`:""}</span>`;
+  }else{
+    pill.className="ctrl-pill off";
+    pill.innerHTML=`<span>⚪ 待連線</span>`;
+  }
+  const bh=$("#bannerHost");
+  if(bh) bh.innerHTML=statusBannerHTML(d);
+}
+
+/* ---------- WebSocket ---------- */
+function closeWS(){
+  clearTimeout(ST.wsRetryTimer);
+  clearInterval(ST.wsPingTimer);
+  if(ST.ws){
+    const old=ST.ws;
+    ST.ws=null;
+    old.onclose=old.onmessage=old.onerror=old.onopen=null;
+    try{old.close();}catch{}
+  }
+}
+function connectWS(isReconnect=false){
+  const d=getDev();
+  if(!d) return;
+  const devCode=d.deviceCode;
+  closeWS();
+  ST.wsDev=devCode;
+  const proto=location.protocol==="https:"?"wss:":"ws:";
+  const url=`${proto}//${location.host}/api/web/ws?deviceCode=${encodeURIComponent(devCode)}&clientId=${encodeURIComponent(CLIENT_ID)}&reconnect=${isReconnect?1:0}`;
+  let ws;
+  try{ ws=new WebSocket(url); }catch{ return; }
+  ST.ws=ws;
+  ws.onopen=()=>{
+    ST.wsRetryCount=0;
+    clearInterval(ST.wsPingTimer);
+    ST.wsPingTimer=setInterval(()=>{
+      if(ST.ws===ws && ws.readyState===1){
+        try{ ws.send(JSON.stringify({op:"PING"})); }catch{}
+      }
+    },25000);
+    if(ST.liveWatch || ST.route==="programs" || ST.route==="editor"){
+      try{ ws.send(JSON.stringify({op:"QUERY_LIVE"})); }catch{}
+    }
+  };
+  ws.onmessage=ev=>{
+    let m={};
+    try{ m=JSON.parse(ev.data||"{}"); }catch{ return; }
+    if(!m||!m.op) return;
+    if(m.op==="CONTROL_STATE" && m.deviceCode===ST.curDevCode){
+      const was=ST.ctrl.isController;
+      const now=Boolean(m.isController);
+      const changed=ST.ctrl.initialized && was!==now;
+      ST.ctrl={
+        isController:now,
+        viewerCount:Number(m.viewerCount||1),
+        controllerIp:String(m.controllerIp||""),
+        controllerSince:String(m.controllerSince||""),
+        initialized:true
+      };
+      if(changed){
+        toast(now?"原控制裝置已離線，您已自動取得控制權":"另一台裝置剛登入，目前切換為僅檢視模式");
+      }
+      updateHeader();
+      if(ST.route!=="editor") render();
+      else updateEditorLockOnly();
+    }else if(m.op==="DEVICE_STATE" && m.device){
+      const limChanged=mergeDeviceObj(m.device);
+      updateHeader();
+      if(ST.route==="overview") renderOverviewSafe();
+      else if(ST.route==="programs" && limChanged) render();
+      else if(ST.route==="editor" && limChanged) syncEditorRangeBounds();
+      else if(ST.route==="schedule") renderScheduleListOnly();
+      else if(ST.route==="device") render();
+    }else if(m.op==="PROGS_STATE" && m.deviceCode===ST.curDevCode){
+      const d=getDev(m.deviceCode);
+      const effLspl=d&&d.lspl!=null?d.lspl:m.lspl;
+      const effUspl=d&&d.uspl!=null?d.uspl:m.uspl;
+      const effUnit=d&&d.unit!=null?d.unit:m.unit;
+      ST.progDataByDev[m.deviceCode]={
+        lspl:Number(effLspl!=null?effLspl:0),
+        uspl:Number(effUspl!=null?effUspl:1280),
+        unit:Number(effUnit||0),
+        fav:Number(m.fav!=null?m.fav:3),
+        groups:normGroups(m.progs)
+      };
+      if(ST.route==="programs") render();
+      else if(ST.route==="overview") renderOverviewSafe();
+      else if(ST.route==="editor") syncEditorRangeBounds();
+    }else if(m.op==="RECORD_SAVED" && m.deviceCode===ST.curDevCode){
+      loadRecords(m.deviceCode,true);
+    }else if(m.op==="AUDIT_UPDATED" && m.deviceCode===ST.curDevCode){
+      loadRemoteLogs(m.deviceCode);
+    }
+  };
+  ws.onclose=()=>{
+    if(ST.ws!==ws) return;
+    clearInterval(ST.wsPingTimer);
+    ST.ws=null;
+    if(getDev()?.deviceCode===devCode){
+      const delay=Math.min(12000,1200*Math.pow(1.4,ST.wsRetryCount++));
+      ST.wsRetryTimer=setTimeout(()=>connectWS(true),delay);
+    }
+  };
+}
+function wsSend(obj){
+  if(ST.ws && ST.ws.readyState===1){
+    try{ ST.ws.send(JSON.stringify(obj)); return true; }catch{}
+  }
+  return false;
+}
+function mergeDeviceObj(dev){
+  const idx=ST.devices.findIndex(x=>x.deviceCode===dev.deviceCode);
+  const prev=idx>=0?ST.devices[idx]:null;
+  const limChanged=!prev || Number(prev.lspl)!==Number(dev.lspl) || Number(prev.uspl)!==Number(dev.uspl) || Number(prev.unit)!==Number(dev.unit);
+  if(idx>=0) ST.devices[idx]=dev;
+  else ST.devices.push(dev);
+  const b=ST.progDataByDev[dev.deviceCode];
+  if(b){
+    b.lspl=Number(dev.lspl!=null?dev.lspl:b.lspl);
+    b.uspl=Number(dev.uspl!=null?dev.uspl:b.uspl);
+    b.unit=Number(dev.unit!=null?dev.unit:b.unit);
+    if(dev.favMask!=null) b.fav=Number(dev.favMask);
+  }
+  return dev.deviceCode===ST.curDevCode && limChanged;
+}
+
+/* ---------- Gate（驗證碼） ---------- */
+const inputs=[...$("#codebox").querySelectorAll("input")];
+const gbtn=$("#gateBtn"),gmsg=$("#gateMsg");
+const getCode=()=>inputs.map(i=>i.value).join("");
+function syncCode(){
+  const v=getCode();
+  inputs.forEach(i=>i.classList.toggle("f",!!i.value));
+  gbtn.disabled=v.length<6;
+  $("#codebox").classList.remove("err");
+  if(gmsg.classList.contains("err")){
+    gmsg.classList.remove("err");
+    gmsg.textContent="驗證碼有效 5 分鐘，可直接貼上 6 位數。";
+  }
+}
+inputs.forEach((inp,idx)=>{
+  inp.addEventListener("input",()=>{
+    const d=inp.value.replace(/\D/g,"");
+    if(d.length>1){
+      d.slice(0,6).split("").forEach((c,k)=>{if(inputs[k])inputs[k].value=c;});
+      inputs[Math.min(5,d.length-1)].focus();
+    }else{
+      inp.value=d;
+      if(d && idx<5) inputs[idx+1].focus();
+    }
+    syncCode();
+    if(getCode().length===6) $("#codeForm").requestSubmit();
+  });
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="Backspace"&&!inp.value&&idx>0){
+      inputs[idx-1].value="";
+      inputs[idx-1].focus();
+      syncCode();
+    }
+  });
+  inp.addEventListener("paste",e=>{
+    const txt=(e.clipboardData||window.clipboardData).getData("text").replace(/\D/g,"");
+    if(!txt) return;
+    e.preventDefault();
+    txt.slice(0,6).split("").forEach((c,k)=>{if(inputs[k])inputs[k].value=c;});
+    inputs[Math.min(5,txt.length-1)].focus();
+    syncCode();
+    if(getCode().length===6) $("#codeForm").requestSubmit();
+  });
+});
+$("#codeForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const code=getCode();
+  if(code.length<6) return;
+  gbtn.disabled=true;
+  gbtn.innerHTML='<span class="spin"></span>驗證中…';
+  try{
+    const res=await api("/api/web/pair",{method:"POST",body:JSON.stringify({pairCode:code})});
+    ST.curDevCode=res.deviceCode;
+    localStorage.setItem("sr_last_dev",ST.curDevCode);
+    await enterApp(res.deviceCode);
+    toast("連線成功");
+  }catch(err){
+    $("#codebox").classList.add("err");
+    gmsg.classList.add("err");
+    gmsg.innerHTML=`${ICON.warn}<span>${esc(err.message)}</span>`;
+    inputs.forEach(i=>i.value="");
+    inputs[0].focus();
+  }finally{
+    gbtn.textContent="連線";
+    syncCode();
+  }
+});
+
+/* ---------- 導覽 / 啟動 ---------- */
+function buildChrome(){
+  const mk=s=>s.map(n=>`<button data-to="${n.id}">${n.ic}<span>${n.t}</span></button>`).join("");
+  $("#sideNav").innerHTML=mk(NAV);
+  $("#tabs").innerHTML=NAV.map(n=>`<button class="tab" data-to="${n.id}">${n.ic}<span>${n.t}</span></button>`).join("");
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("[data-to]");
+    if(b) go(b.dataset.to);
+  });
+  $("#devChip").onclick=openDeviceSwitcher;
+  $("#bindSide").onclick=openBindModal;
+  $("#unpairSide").onclick=unpairCurrent;
+}
+function showGate(){
+  closeWS();
+  clearInterval(ST.liveTimer);
+  $("#bootMsg").hidden=true;
+  $("#app").hidden=true;
+  $("#gate").hidden=false;
+  inputs.forEach(i=>i.value="");
+  syncCode();
+  setTimeout(()=>inputs[0]?.focus(),50);
+}
+async function refreshState(live=false){
+  const q=live?"&live=1":"";
+  const st=await api(`/api/web/state?clientId=${encodeURIComponent(CLIENT_ID)}${q}`);
+  ST.devices=Array.isArray(st.devices)?st.devices:[];
+  for(const dv of ST.devices){
+    const b=ST.progDataByDev[dv.deviceCode];
+    if(b){
+      b.lspl=Number(dv.lspl!=null?dv.lspl:b.lspl);
+      b.uspl=Number(dv.uspl!=null?dv.uspl:b.uspl);
+      b.unit=Number(dv.unit!=null?dv.unit:b.unit);
+      if(dv.favMask!=null) b.fav=Number(dv.favMask);
+    }
+  }
+  if(!ST.devices.length) return false;
+  if(!ST.devices.some(d=>d.deviceCode===ST.curDevCode)){
+    ST.curDevCode=ST.devices[0].deviceCode;
+    localStorage.setItem("sr_last_dev",ST.curDevCode);
+  }
+  const d=getDev();
+  if(d && ST.ovPickPtn===1 && d.ptn>=1 && d.ptn<=18) ST.ovPickPtn=d.ptn;
+  if(d && !ST.ctrl.initialized){
+    ST.ctrl.isController=Boolean(d.isController!==false);
+  }
+  return true;
+}
+async function loadPrograms(devCode,forceRefresh=false){
+  if(!devCode) return;
+  try{
+    const res=await api(`/api/web/programs?deviceCode=${encodeURIComponent(devCode)}&refresh=${forceRefresh?1:0}`);
+    const lspl=Number(res.lspl!=null?res.lspl:0);
+    const uspl=Number(res.uspl!=null?res.uspl:1280);
+    const unit=Number(res.unit||0);
+    const fav=Number(res.fav!=null?res.fav:3);
+    ST.progDataByDev[devCode]={lspl,uspl,unit,fav,groups:normGroups(res.progs)};
+    const d=getDev(devCode);
+    if(d&&d.deviceCode===devCode){
+      d.lspl=lspl; d.uspl=uspl; d.unit=unit; d.favMask=fav;
+    }
+  }catch{}
+}
+async function loadRecords(devCode,keepSel=false){
+  if(!devCode) return;
+  try{
+    const res=await api(`/api/web/records?deviceCode=${encodeURIComponent(devCode)}`);
+    ST.recordsByDev[devCode]=Array.isArray(res.records)?res.records:[];
+    if(!keepSel) ST.selRecIdx=0;
+    else if(ST.selRecIdx>=ST.recordsByDev[devCode].length) ST.selRecIdx=0;
+    if(ST.route==="records") render();
+  }catch{}
+}
+async function loadRemoteLogs(devCode){
+  if(!devCode) return;
+  try{
+    const res=await api(`/api/web/remote-logs?deviceCode=${encodeURIComponent(devCode)}`);
+    ST.rlogsByDev[devCode]=Array.isArray(res.logs)?res.logs:[];
+    if(ST.route==="device") render();
+  }catch{}
+}
+async function enterApp(preferDevCode=""){
+  const has=await refreshState(false);
+  if(!has){
+    showGate();
+    return;
+  }
+  if(preferDevCode && ST.devices.some(d=>d.deviceCode===preferDevCode)){
+    ST.curDevCode=preferDevCode;
+    localStorage.setItem("sr_last_dev",ST.curDevCode);
+  }
+  const d=getDev();
+  if(d){
+    ST.ctrl.initialized=false;
+    ST.ctrl.isController=Boolean(d.isController!==false);
+    if(d.ptn>=1 && d.ptn<=18) ST.ovPickPtn=d.ptn;
+  }
+  $("#bootMsg").hidden=true;
+  $("#gate").hidden=true;
+  $("#app").hidden=false;
+  $("#main").innerHTML=`<div id="bannerHost"></div><div id="view" class="view"></div>`;
+  connectWS(false);
+  await Promise.all([loadPrograms(ST.curDevCode,false),loadRecords(ST.curDevCode,false),loadRemoteLogs(ST.curDevCode)]);
+  startLiveLoop();
+  go(location.hash.slice(1)||"overview");
+}
+function startLiveLoop(){
+  clearInterval(ST.liveTimer);
+  ST.liveTimer=setInterval(()=>{
+    if(!ST.liveWatch || document.visibilityState!=="visible" || ST.route!=="overview") return;
+    if(!wsSend({op:"QUERY_LIVE"})){
+      refreshState(true).then(()=>{updateHeader();if(ST.route==="overview")renderOverviewSafe();}).catch(()=>{});
+    }
+  },6000);
+}
+async function switchDevice(devCode){
+  if(!devCode || devCode===ST.curDevCode) return;
+  ST.curDevCode=devCode;
+  ST.ed=null;
+  ST.selRecIdx=0;
+  ST.ctrl={isController:true,viewerCount:1,controllerIp:"",controllerSince:"",initialized:false};
+  localStorage.setItem("sr_last_dev",devCode);
+  const d=getDev();
+  if(d && d.ptn>=1 && d.ptn<=18) ST.ovPickPtn=d.ptn;
+  connectWS(false);
+  await Promise.all([loadPrograms(devCode,false),loadRecords(devCode,false),loadRemoteLogs(devCode)]);
+  render();
+  toast(`已切換至 ${d?.deviceName||devCode}`);
+}
+function go(r){
+  const ok=["overview","programs","schedule","records","device","editor"].includes(r);
+  if(ST.route==="editor"&&r!=="editor"&&ST.ed?.dirty){
+    ask("尚未儲存程式變更","要放棄對程式編輯的修改嗎？",[
+      {t:"繼續編輯",cls:"",fn(){}},
+      {t:"放棄變更",cls:"dg",fn(){ST.ed.dirty=false;go(r);}}
+    ]);
+    return;
+  }
+  ST.route=ok?r:"overview";
+  document.body.classList.toggle("editing",ST.route==="editor");
+  if(ST.route!=="editor") location.hash=ST.route;
+  const active=ST.route==="editor"?"programs":ST.route;
+  document.querySelectorAll("[data-to]").forEach(b=>b.setAttribute("aria-current",b.dataset.to===active?"page":"false"));
+  const nav=NAV.find(n=>n.id===active);
+  $("#pageTitle").textContent=ST.route==="editor"?`編輯 ${ST.ed?`P${pad(ST.ed.ptn)}`:""}`:(nav?nav.t:"");
+  if(ST.route==="records") loadRecords(ST.curDevCode,true);
+  if(ST.route==="device") loadRemoteLogs(ST.curDevCode);
+  if(ST.route==="programs" && !ST.progDataByDev[ST.curDevCode]) loadPrograms(ST.curDevCode,false).then(render);
+  render();
+}
+function render(){
+  updateHeader();
+  if(ST.route==="overview") vOverview();
+  else if(ST.route==="programs") vPrograms();
+  else if(ST.route==="editor") vEditor();
+  else if(ST.route==="schedule") vSchedule();
+  else if(ST.route==="records") vRecords();
+  else if(ST.route==="device") vDevice();
+}
+
+/* ---------- 對話框 / Toast ---------- */
+let toastT;
+function toast(msg){
+  const t=$("#toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove("show"),2800);
+}
+function ask(title,body,btns){
+  const host=$("#modalHost");
+  host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${esc(body)}</p><div class="btns"></div></div></div>`;
+  const box=host.querySelector(".btns");
+  btns.forEach(b=>{
+    const btn=document.createElement("button");
+    btn.className="btn "+(b.cls||"");
+    btn.textContent=b.t;
+    btn.onclick=()=>{host.innerHTML="";b.fn&&b.fn();};
+    box.appendChild(btn);
+  });
+  host.querySelector(".scrim").onclick=e=>{if(e.target===e.currentTarget)host.innerHTML="";};
+}
+function openBindModal(){
+  const host=$("#modalHost");
+  host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
+    <h3>綁定新電爐</h3>
+    <p>請在欲新增的電爐控制器螢幕開啟「遠端配對」，並輸入 6 位數驗證碼：</p>
+    <div style="display:grid;gap:10px">
+      <input id="bindCodeInp" class="inp mono" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數驗證碼" style="text-align:center;font-size:22px;letter-spacing:4px" />
+      <div id="bindErr" style="color:var(--dg);font-size:13px;min-height:18px"></div>
+    </div>
+    <div class="btns">
+      <button class="btn" id="bindCancel">取消</button>
+      <button class="btn pri" id="bindSubmit">確定綁定</button>
+    </div>
+  </div></div>`;
+  const inp=$("#bindCodeInp"),err=$("#bindErr");
+  setTimeout(()=>inp.focus(),50);
+  $("#bindCancel").onclick=()=>host.innerHTML="";
+  $("#bindSubmit").onclick=async()=>{
+    const code=inp.value.trim();
+    if(!/^\d{6}$/.test(code)){ err.textContent="請輸入完整的 6 位數字"; return; }
+    $("#bindSubmit").disabled=true;
+    try{
+      const r=await api("/api/web/pair",{method:"POST",body:JSON.stringify({pairCode:code})});
+      host.innerHTML="";
+      await refreshState(false);
+      await switchDevice(r.deviceCode);
+      toast(`已新增並切換至 ${r.deviceCode}`);
+    }catch(e){
+      err.textContent=e.message;
+      $("#bindSubmit").disabled=false;
+    }
+  };
+  host.querySelector(".scrim").onclick=e=>{if(e.target===e.currentTarget)host.innerHTML="";};
+}
+function openDeviceSwitcher(){
+  const host=$("#modalHost");
+  const listHTML=ST.devices.map(d=>{
+    const on=d.deviceCode===ST.curDevCode;
+    return `<button type="button" class="dev-pick ${on?"on":""}" data-pick-dev="${esc(d.deviceCode)}">
+      <div style="min-width:0">
+        <div style="font-weight:800">${esc(d.deviceName||d.deviceCode)}</div>
+        <div class="mono" style="font-size:12px;color:var(--mu)">${esc(d.deviceCode)} · ${d.online?"在線":"離線"} · ${d.pv}${unitStr(d)}</div>
+      </div>
+      <span class="pill ${d.online?"ok":"err"}"><i></i>${on?"使用中":"切換"}</span>
+    </button>`;
+  }).join("");
+  host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
+    <h3>選擇電爐 (${ST.devices.length})</h3>
+    <p>切換要檢視與控制的設備，或配對另一台電爐：</p>
+    <div>${listHTML}</div>
+    <div class="btns">
+      <button class="btn" id="swClose">關閉</button>
+      <button class="btn pri" id="swAdd">+ 綁定新電爐</button>
+    </div>
+  </div></div>`;
+  host.querySelectorAll("[data-pick-dev]").forEach(el=>{
+    el.onclick=async()=>{
+      const dc=el.dataset.pickDev;
+      host.innerHTML="";
+      if(dc!==ST.curDevCode) await switchDevice(dc);
+    };
+  });
+  $("#swClose").onclick=()=>host.innerHTML="";
+  $("#swAdd").onclick=()=>{host.innerHTML="";openBindModal();};
+  host.querySelector(".scrim").onclick=e=>{if(e.target===e.currentTarget)host.innerHTML="";};
+}
+function unpairCurrent(){
+  const d=getDev();
+  if(!d) return;
+  ask("解除配對？",`解除「${d.deviceName||d.deviceCode}」的配對後，下次需重新輸入驗證碼才能連線。`,[
+    {t:"保留配對",cls:"",fn(){}},
+    {t:"確定解除",cls:"dg",fn:async()=>{
+      try{
+        await api("/api/web/unbind",{method:"POST",body:JSON.stringify({deviceCode:d.deviceCode})});
+        const rem=ST.devices.filter(x=>x.deviceCode!==d.deviceCode);
+        ST.devices=rem;
+        if(rem.length){
+          ST.curDevCode=rem[0].deviceCode;
+          localStorage.setItem("sr_last_dev",ST.curDevCode);
+          await enterApp(ST.curDevCode);
+          toast("已解除綁定，已切換至其他設備");
+        }else{
+          localStorage.removeItem("sr_last_dev");
+          showGate();
+          toast("已解除綁定");
+        }
+      }catch(e){ toast(e.message); }
+    }}
+  ]);
+}
+
+/* ---------- 1. 總覽 ---------- */
+function vOverview(){
+  const d=getDev();
+  if(!d){ $("#view").innerHTML=`<div class="empty-note">找不到電爐資料</div>`; return; }
+  const u=unitStr(d),st=devState(d),perm=canRemoteOperate(d);
+  const pb=getProgBundle(d.deviceCode);
+  const groups=pb.groups;
+  const activePtn=d.ptn>=1&&d.ptn<=18?d.ptn:ST.ovPickPtn;
+  const activeProg=d.ptn>=1?getMergedProgram(groups,activePtn):null;
+  const curve=activeProg&&activeProg.segs.length?buildCurve(activeProg.segs,25):null;
+  const traceMin=Array.isArray(d.trace)?d.trace.map(p=>[Number(p[0]||0)/60,Number(p[1]||0)]):[];
+  const chartHtml=plotSVG(curve?curve.pts:[],traceMin,{targetTemp:d.ptn===0?d.sv:null});
+  const optsHtml=[];
+  for(let i=1;i<=18;i++){
+    const cons=getConsumedBy(groups,i);
+    if(cons) continue;
+    const mp=getMergedProgram(groups,i);
+    if(!mp.segs.length && i!==ST.ovPickPtn) continue;
+    const dur=mp.segs.length?(mp.hasHold?"含持溫":fmtHM(mp.totalMin)):"空程式";
+    optsHtml.push(`<option value="${i}" ${i===ST.ovPickPtn?"selected":""}>${esc(mp.codeLabel)} ${esc(mp.name)}（${dur}）</option>`);
+  }
+  if(!optsHtml.length){
+    for(let i=1;i<=18;i++) optsHtml.push(`<option value="${i}" ${i===ST.ovPickPtn?"selected":""}>P${pad(i)}</option>`);
+  }
+  const segLabel=d.running||d.halted?(d.ptn>0?`第 ${d.seg}/${d.segTotal||"--"} 段`:"定值運轉"):"待機";
+  let pct=0;
+  if((d.running||d.halted)&&d.segTotal>0) pct=Math.min(100,Math.max(4,Math.round((d.seg/d.segTotal)*100)));
+
+  const nextSch=d.schedules&&d.schedules.length?d.schedules[0]:null;
+  const schNote=nextSch
+    ?`<div class="stat-line"><span class="dot"></span><div><b>待啟動預約：</b>P${pad(nextSch.ptn)} @ ${esc(nextSch.runAtStr)}</div></div>`
+    :`<div class="stat-line"><span class="dot off"></span><span>目前沒有排程中預約</span></div>`;
+
+  let ctrlBtns="";
+  if(d.running && !d.halted){
+    ctrlBtns=`<div class="ctrl-actions two">
+      <button class="btn warn" id="bPause" ${perm.ok?"":"disabled"}>${ICON.pause}暫停程式</button>
+      <button class="btn dg" id="bStop" ${perm.ok?"":"disabled"}>${ICON.stop}強制停止</button>
+    </div>`;
+  }else if(d.halted){
+    ctrlBtns=`<div class="ctrl-actions two">
+      <button class="btn pri" id="bResume" ${perm.ok?"":"disabled"}>${ICON.play}繼續程式</button>
+      <button class="btn dg" id="bStop" ${perm.ok?"":"disabled"}>${ICON.stop}強制停止</button>
+    </div>`;
+  }else{
+    ctrlBtns=`<div class="ctrl-actions">
+      <button class="btn pri" id="bStart" ${perm.ok?"":"disabled"}>${ICON.play}依選定程式啟動燒成</button>
+    </div>`;
+  }
+
+  $("#view").innerHTML=`<div class="ov">
+    <section class="card hero a-hero">
+      <div class="hero-top">
+        <span class="pill ${st.cls}"><i></i>${esc(st.t)}</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="lbl num">更新 ${esc(d.lastSeenStr||"--")}</span>
+          <button class="btn sm" id="bQueryNow" title="立即向控制器查詢最新爐溫">↻ 立即查詢</button>
+        </div>
+      </div>
+      <div class="hero-main">
+        <div class="pv num">${d.pv}<small>${u}</small></div>
+        <div class="sv"><div class="lbl">設定目標 SV</div><div class="v num">${d.sv}<small>${u}</small></div></div>
+      </div>
+      <div class="prog"><i style="width:${pct}%"></i></div>
+      <div class="prog-meta">
+        <span>${d.ptn>0?`程式 ${esc(activeProg?activeProg.codeLabel:`P${pad(d.ptn)}`)} ${esc(d.ptnName||"")}`:"定值模式"}</span>
+        <span class="num">${esc(segLabel)}</span>
+      </div>
+      <div class="facts">
+        <div class="fact"><div class="k">預估剩餘</div><div class="v num">${esc(d.remStr||"--")}</div></div>
+        <div class="fact"><div class="k">預估完成</div><div class="v num" style="font-size:16px">${esc(d.etaText||"--")}</div></div>
+        <div class="fact"><div class="k">加熱輸出</div><div class="v num">${(d.outp/10).toFixed(1)}%</div></div>
+        <div class="fact"><div class="k">控制器通訊</div><div class="v">${d.commOk?"正常":"異常"}</div></div>
+      </div>
+    </section>
+
+    <section class="card a-chart">
+      <div class="card-hd">
+        <h2>溫度曲線（計畫 vs 實際）</h2>
+        <div class="chart-legend">
+          <span><i></i>實際爐溫 (${traceMin.length} 點)</span>
+          <span><i class="d"></i>${d.ptn>0?`程式 P${pad(d.ptn)} 規劃`:"目標溫度"}</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="chkLiveWatch" ${ST.liveWatch?"checked":""}/><span>即時監看</span></label>
+        </div>
+      </div>
+      <div id="chart">${chartHtml}</div>
+    </section>
+
+    <div class="a-side">
+      <section class="card a-ctrl">
+        <div class="card-hd"><h2>遠端控制</h2><span class="lbl">${d.remoteCtrl?"允許遠端":"本機停用"}</span></div>
+        <label style="display:grid;gap:6px;margin-bottom:4px">
+          <span class="lbl">啟動目標程式</span>
+          <select class="sel" id="ovPtn" ${d.running||d.halted||!perm.ok?"disabled":""}>${optsHtml.join("")}</select>
+        </label>
+        ${ctrlBtns}
+        ${perm.ok?"":`<div class="ctrl-note">${ICON.info}<span>${esc(perm.reason)}</span></div>`}
+      </section>
+
+      <section class="card a-notif">
+        <div class="card-hd"><h2>推播與排程摘要</h2><button class="btn sm" data-to="schedule">前往預約</button></div>
+        ${schNote}
+        <div class="row">
+          <div><div class="t">LINE 綁定狀態</div><div class="d">${d.lineBound?esc(d.lineName||"@bob4452s"):"尚未綁定 LINE"}</div></div>
+          <span class="pill ${d.lineBound?"ok":""}">${d.lineBound?"已綁定":"未綁定"}</span>
+        </div>
+        <div class="row">
+          <div><div class="t">完成與異常通知</div><div class="d">完成：${d.notifyFinish?"開":"關"} · 異常：${d.notifyAlarm?"開":"關"}</div></div>
+          <button class="btn sm" data-to="device">設定</button>
+        </div>
+      </section>
+    </div>
+  </div>`;
+
+  $("#ovPtn").onchange=e=>{ ST.ovPickPtn=Number(e.target.value)||1; };
+  $("#chkLiveWatch").onchange=e=>{
+    ST.liveWatch=e.target.checked;
+    localStorage.setItem("sr_live_watch",ST.liveWatch?"1":"0");
+    if(ST.liveWatch) wsSend({op:"QUERY_LIVE"});
+  };
+  $("#bQueryNow").onclick=()=>{
+    if(!wsSend({op:"QUERY_LIVE"})){
+      refreshState(true).then(render).catch(err=>toast(err.message));
+    }else toast("已送出即時查詢請求…");
+  };
+  const bStart=$("#bStart"),bPause=$("#bPause"),bResume=$("#bResume"),bStop=$("#bStop");
+  if(bStart) bStart.onclick=()=>{
+    const pid=Number($("#ovPtn").value)||1;
+    const mp=getMergedProgram(groups,pid);
+    const info=mp.segs.length?`共 ${mp.segs.length} 段（${mp.codeLabel}），峰值 ${mp.maxTemp}${u}，時間 ${mp.hasHold?"含持溫":fmtHM(mp.totalMin)}。`:"將以控制器目前儲存之程式啟動。";
+    ask(`確定遠端啟動 P${pad(pid)}？`,`將在「${d.deviceName}」啟動程式 ${mp.name}。${info}`,[
+      {t:"取消",cls:"",fn(){}},
+      {t:"確定啟動",cls:"pri",fn:()=>sendCmd(d.deviceCode,"START",pid)}
+    ]);
+  };
+  if(bPause) bPause.onclick=()=>sendCmd(d.deviceCode,"PAUSE",d.ptn||1);
+  if(bResume) bResume.onclick=()=>sendCmd(d.deviceCode,"RESUME",d.ptn||1);
+  if(bStop) bStop.onclick=()=>ask("確定強制停止燒成？","電爐會立刻切斷加熱輸出，冷卻時間將依爐體保溫能力而定。",[
+    {t:"保留運轉",cls:"",fn(){}},
+    {t:"確定停止",cls:"dg",fn:()=>sendCmd(d.deviceCode,"STOP",d.ptn||1)}
+  ]);
+}
+function renderOverviewSafe(){
+  const ae=document.activeElement;
+  if(ae && ae.id==="ovPtn") return;
+  vOverview();
+}
+async function sendCmd(devCode,act,ptn){
+  try{
+    await api("/api/web/command",{method:"POST",body:JSON.stringify({deviceCode:devCode,act,ptn})});
+    const labels={START:"已送出啟動指令",PAUSE:"已暫停程式",RESUME:"已繼續程式",STOP:"已執行強制停止"};
+    toast(labels[act]||"指令成功");
+    await refreshState(false);
+    render();
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------- 2. 程式清單（8段/組 + 自動跨組串接） ---------- */
+function vPrograms(){
+  const d=getDev();
+  if(!d) return;
+  const pb=getProgBundle(d.deviceCode),groups=pb.groups,u=pb.unit===1?"℉":"℃";
+  const perm=canRemoteOperate(d);
+  const runMaster=d.running&&d.ptn>=1?d.ptn:0;
+
+  let cardsHtml="";
+  const empties=[];
+  for(let i=1;i<=18;i++){
+    const cons=getConsumedBy(groups,i);
+    const raw=groups[i-1];
+    if(!raw.segs.length && !cons){ empties.push(i); continue; }
+    if(cons){
+      cardsHtml+=`<article class="card pc slave">
+        <div class="pc-body">
+          <div class="hd"><span class="code">P${pad(i)}</span><span class="pill">被 P${pad(cons)} 串接</span></div>
+          <div class="nm">${esc(raw.nm||`第 ${i} 組續接段`)}</div>
+          <div class="mini">${plotMini(raw.segs,pb.lspl,pb.uspl)}</div>
+          <div class="meta"><span>含 ${raw.segs.length} 段（接續於 P${pad(cons)}）</span><span>--</span></div>
+        </div>
+        <div class="pc-acts">
+          <button class="btn sm" data-edit="${cons}" ${perm.ok?"":"disabled"}>編輯主程式 P${pad(cons)}</button>
+          <button class="btn sm" data-edit="${i}" ${perm.ok?"":"disabled"}>單獨編輯 P${pad(i)}</button>
+          <button class="btn sm dg" data-del="${i}" ${perm.ok?"":"disabled"} title="清除 P${pad(i)}">清</button>
+        </div>
+      </article>`;
+      continue;
+    }
+    const mp=getMergedProgram(groups,i);
+    const isRun=runMaster===i;
+    const dur=mp.hasHold?(mp.totalMin>0?`${fmtHM(mp.totalMin)} + 持溫`:"持續持溫"):fmtHM(mp.totalMin);
+    cardsHtml+=`<article class="card pc ${isRun?"running":""}">
+      <div class="pc-body">
+        <div class="hd">
+          <span class="code">${esc(mp.codeLabel)}</span>
+          ${isRun?'<span class="pill run"><i></i>燒成中</span>':(mp.groupIds.length>1?`<span class="pill ok">串接 ${mp.groupIds.length} 組</span>`:"")}
+        </div>
+        <div class="nm" title="${esc(mp.name)}">${esc(mp.name)}</div>
+        <div class="mini">${plotMini(mp.segs,pb.lspl,pb.uspl)}</div>
+        <div class="meta"><span>${mp.segs.length} 段 · 峰值 ${mp.maxTemp}${u}</span><span class="num">${esc(dur)}</span></div>
+      </div>
+      <div class="pc-acts">
+        <button class="btn sm pri" data-run="${i}" ${perm.ok&&!d.running&&!d.halted?"":"disabled"}>啟動</button>
+        <button class="btn sm" data-edit="${i}" ${perm.ok?"":"disabled"}>編輯</button>
+        <button class="btn sm dg" data-del="${i}" ${perm.ok&&!isRun?"":"disabled"} title="清除此程式">刪</button>
+      </div>
+    </article>`;
+  }
+
+  const emptyHtml=empties.length?`<div class="empties">
+    <div class="lbl">空白程式槽位（每組 8 段；寫入超過 8 段將自動串接下一組 P+1..P18）</div>
+    <div class="chips">${empties.map(id=>`<button class="echip" data-new="${id}" ${perm.ok?"":"disabled"}>+ P${pad(id)}</button>`).join("")}</div>
+  </div>`:"";
+
+  $("#view").innerHTML=`
+    <div class="p-bar">
+      <div class="t">範圍 <b>${pb.lspl}~${pb.uspl}${u}</b> · 單組 8 段</div>
+      <button class="btn sm" id="bRefProgs">↻ 從電爐重新讀取</button>
+    </div>
+    <div class="grid-p">
+      ${cardsHtml}
+      ${empties.length?`<button class="padd" id="bNewFirst" ${perm.ok?"":"disabled"}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>新增程式到 P${pad(empties[0])}</span>
+      </button>`:""}
+    </div>
+    ${emptyHtml}`;
+
+  $("#bRefProgs").onclick=async()=>{
+    toast("正在向控制器同步程式…");
+    await loadPrograms(d.deviceCode,true);
+    render();
+    toast("程式同步完成");
+  };
+  if($("#bNewFirst")) $("#bNewFirst").onclick=()=>startEditor(empties[0],true);
+  $("#view").querySelectorAll("[data-new]").forEach(el=>el.onclick=()=>startEditor(Number(el.dataset.new),true));
+  $("#view").querySelectorAll("[data-edit]").forEach(el=>el.onclick=()=>startEditor(Number(el.dataset.edit),false));
+  $("#view").querySelectorAll("[data-run]").forEach(el=>el.onclick=()=>{
+    const pid=Number(el.dataset.run);
+    const mp=getMergedProgram(groups,pid);
+    ask(`確定啟動 ${mp.codeLabel}？`,`將啟動「${mp.name}」（共 ${mp.segs.length} 段，峰值 ${mp.maxTemp}${u}）。`,[
+      {t:"取消",cls:"",fn(){}},
+      {t:"確定啟動",cls:"pri",fn:()=>sendCmd(d.deviceCode,"START",pid).then(()=>go("overview"))}
+    ]);
+  });
+  $("#view").querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{
+    const pid=Number(el.dataset.del);
+    ask(`清除程式 P${pad(pid)}？`,`此動作會將控制器 P${pad(pid)}（含其串接組別）清除為空白，確定繼續？`,[
+      {t:"保留",cls:"",fn(){}},
+      {t:"確定清除",cls:"dg",fn:async()=>{
+        try{
+          await api("/api/web/program-delete",{method:"POST",body:JSON.stringify({deviceCode:d.deviceCode,ptn:pid,delete:true})});
+          await loadPrograms(d.deviceCode,true);
+          render();
+          toast(`已清除 P${pad(pid)}`);
+        }catch(e){ toast(e.message); }
+      }}
+    ]);
+  });
+}
+
+/* ---------- 2.5 程式編輯器 ---------- */
+function startEditor(ptn,isNew){
+  const d=getDev();
+  if(!d) return;
+  const pb=getProgBundle(d.deviceCode),groups=pb.groups;
+  const mp=getMergedProgram(groups,ptn);
+  const segs=mp.segs.length?mp.segs.map(s=>({sv:s.sv,tm:s.tm,out:s.out!=null?s.out:1000})):[
+    {sv:Math.min(pb.uspl,Math.max(pb.lspl,600)),tm:100,out:1000},
+    {sv:Math.min(pb.uspl,Math.max(pb.lspl,1000)),tm:200,out:1000},
+    {sv:Math.min(pb.uspl,Math.max(pb.lspl,1000)),tm:100,out:1000}
+  ];
+  const parts=isNew?{word:"程式",suffix:pad(ptn)}:splitProgramName(mp.name);
+  ST.ed={
+    devCode:d.deviceCode,
+    ptn,
+    nameWord:parts.word,
+    nameSuffix:parts.suffix,
+    name:composeProgramName(parts.word,parts.suffix),
+    segs,
+    dirty:Boolean(isNew)
+  };
+  go("editor");
+}
+function editorNameIssue(word,suffix){
+  const s=String(suffix??"");
+  if(s.length>0 && !/^[A-Za-z0-9]+$/.test(s)) return "僅能輸入英文數字";
+  const full=composeProgramName(word,s);
+  const bl=utf8ByteLen(full);
+  if(bl>31) return `名稱超過 31 bytes 上限（目前 ${bl} bytes），請縮短`;
+  return "";
+}
+function refreshEditorNameState(){
+  const ed=ST.ed;
+  if(!ed) return;
+  ed.name=composeProgramName(ed.nameWord,ed.nameSuffix);
+  const inp=$("#edNameSuffix"),meta=$("#edNameMeta");
+  const bl=utf8ByteLen(ed.name);
+  const issue=editorNameIssue(ed.nameWord,ed.nameSuffix);
+  if(inp) inp.classList.toggle("err",Boolean(issue));
+  if(meta){
+    meta.className="name-meta"+(issue?" err":"");
+    const preview=ed.name||`P${pad(ed.ptn)}`;
+    meta.innerHTML=issue
+      ?`<span>${esc(issue)}</span><span class="num">${bl} / 31 bytes</span>`
+      :`<span>顯示名稱：<b>${esc(preview)}</b></span><span class="num">${bl} / 31 bytes</span>`;
+  }
+  updateEditorLockOnly();
+}
+function syncEditorRangeBounds(){
+  const ed=ST.ed;
+  if(!ed||ST.route!=="editor") return;
+  const pb=getProgBundle(ed.devCode),u=pb.unit===1?"℉":"℃",lo=pb.lspl,hi=pb.uspl;
+  $("#view").querySelectorAll(".seg-card").forEach(card=>{
+    const svInp=card.querySelector(".ed-sv");
+    const ulbl=card.querySelector(".ed-ulbl");
+    const rng=card.querySelector(".ed-rng");
+    if(svInp){ svInp.min=lo; svInp.max=hi; }
+    if(ulbl) ulbl.textContent=`目標溫度 (${u})`;
+    if(rng) rng.textContent=`範圍 ${lo} ~ ${hi} ${u}`;
+  });
+  updateEditorPreview();
+}
+function vEditor(){
+  const d=getDev(),ed=ST.ed;
+  if(!d||!ed){ go("programs"); return; }
+  const pb=getProgBundle(ed.devCode),u=pb.unit===1?"℉":"℃",lo=pb.lspl,hi=pb.uspl;
+  const maxSegs=Math.min(MAX_CHAIN_SEGS,(19-ed.ptn)*8);
+  const groupsNeeded=Math.max(1,Math.ceil(ed.segs.length/8));
+  const spanLabel=groupsNeeded===1?`P${pad(ed.ptn)}`:`P${pad(ed.ptn)}~P${pad(ed.ptn+groupsNeeded-1)}`;
+  const perm=canRemoteOperate(d);
+
+  const segCards=ed.segs.map((s,idx)=>{
+    const prevT=idx===0?Math.max(lo,25):ed.segs[idx-1].sv;
+    const kd=segKind(s,prevT);
+    const isHold=s.tm===9959;
+    const hh=isHold?99:Math.floor((s.tm||0)/100);
+    const mm=isHold?59:(s.tm||0)%100;
+    const grpIdx=ed.ptn+Math.floor(idx/8);
+    const slotIdx=(idx%8)+1;
+    return `<div class="seg-card" data-idx="${idx}">
+      <div class="seg-hd">
+        <b>第 ${idx+1} 段</b>
+        <span class="lbl mono">P${pad(grpIdx)}-${slotIdx}</span>
+        <span class="kind ${kd.cls}" data-kd="${idx}">${kd.k}</span>
+        <span class="seg-rate" data-rt="${idx}">${kd.rate}</span>
+        <button class="ib" data-mv="-1" title="上移" ${idx===0?"disabled":""}>↑</button>
+        <button class="ib" data-mv="1" title="下移" ${idx===ed.segs.length-1?"disabled":""}>↓</button>
+        <button class="ib" data-dup="${idx}" title="複製一段" ${ed.segs.length>=maxSegs?"disabled":""}>＋</button>
+        <button class="ib dg" data-rm="${idx}" title="刪除此段" ${ed.segs.length<=1?"disabled":""}>✕</button>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <span class="ed-ulbl">目標溫度 (${u})</span>
+          <div class="stepper">
+            <button type="button" data-step="-50" title="-50">−</button>
+            <input type="number" class="ed-sv" value="${s.sv}" min="${lo}" max="${hi}"/>
+            <button type="button" data-step="50" title="+50">＋</button>
+          </div>
+          <small class="ed-rng">範圍 ${lo} ~ ${hi} ${u}</small>
+        </div>
+        <div class="field">
+          <span>階段時間（時:分 / 99:59持溫）</span>
+          <div class="tm-wrap">
+            <div class="tm-pair" ${isHold?'style="opacity:.5"':""}>
+              <input type="number" class="ed-hh" value="${hh}" min="0" max="99" ${isHold?"disabled":""}/><span>時</span>
+              <input type="number" class="ed-mm" value="${mm}" min="0" max="59" ${isHold?"disabled":""}/><span>分</span>
+            </div>
+            <button type="button" class="hold-btn ${isHold?"on":""}" data-hold="${idx}">${isHold?"∞ 持溫中":"設為持溫"}</button>
+          </div>
+          <small>0 時 0 分 = 直跳目標；點右側切換 99:59 無限持溫</small>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  $("#view").innerHTML=`<div class="ed">
+    <div class="ed-head card" style="padding:16px">
+      <div class="ed-back">
+        <button class="btn sm" id="edBack">← 返回程式列表</button>
+        <span class="ed-code">${esc(spanLabel)} · ${ed.segs.length} 段</span>
+      </div>
+      <div class="field-ro">
+        <span>主編號</span>
+        <div class="ro-val mono">P${pad(ed.ptn)}</div>
+      </div>
+      <label>
+        <span>詞庫</span>
+        <select class="sel" id="edWordSel">
+          <option value="" ${!ed.nameWord?"selected":""}>無</option>
+          ${ESP32_PRESET_WORDS.map(w=>`<option value="${esc(w)}" ${ed.nameWord===w?"selected":""}>${esc(w)}</option>`).join("")}
+        </select>
+      </label>
+      <label class="ed-sfx">
+        <span>命名(限英數字)</span>
+        <input class="inp" id="edNameSuffix" value="${esc(ed.nameSuffix)}" placeholder="僅限英文字母或數字" autocomplete="off" spellcheck="false"/>
+      </label>
+      <div class="ed-name-extra">
+        <div class="name-meta" id="edNameMeta"></div>
+      </div>
+    </div>
+
+    <div class="ed-segs">
+      ${segCards}
+      <button class="add-seg" id="edAddSeg" ${ed.segs.length>=maxSegs?"disabled":""}>＋ 新增一段</button>
+    </div>
+
+    <div class="card ed-prev">
+      <div class="card-hd"><h2>即時曲線預覽</h2><span class="lbl">${groupsNeeded>1?`跨 ${groupsNeeded} 組寫入`:"單組 8 段內"}</span></div>
+      <div id="edChart"></div>
+      <div class="ed-stats" id="edStats"></div>
+      <div class="chain-note" id="edChainNote" ${groupsNeeded>1?"":"hidden"}></div>
+    </div>
+
+    <div class="ed-bar">
+      <button class="btn dg" id="edDiscard">放棄</button>
+      <button class="btn pri" id="edSave" ${perm.ok?"":"disabled"}>儲存並寫入電爐</button>
+      <div class="msg ${perm.ok?"":"warn"}" id="edMsg">${perm.ok?"儲存後將同步寫入電爐控制器":esc(perm.reason)}</div>
+    </div>
+  </div>`;
+
+  updateEditorPreview();
+  refreshEditorNameState();
+
+  $("#edBack").onclick=()=>go("programs");
+  $("#edDiscard").onclick=()=>{ ST.ed.dirty=false; go("programs"); };
+  const edWordSel=$("#edWordSel"),edNameSuffix=$("#edNameSuffix");
+  edWordSel.onchange=e=>{
+    ST.ed.nameWord=e.target.value;
+    ST.ed.dirty=true;
+    refreshEditorNameState();
+  };
+  const syncSuffix=e=>{
+    ST.ed.nameSuffix=e.target.value;
+    ST.ed.dirty=true;
+    refreshEditorNameState();
+  };
+  edNameSuffix.addEventListener("input",syncSuffix);
+  edNameSuffix.addEventListener("compositionend",syncSuffix);
+  $("#edAddSeg").onclick=()=>{
+    if(ed.segs.length>=maxSegs) return;
+    const pbNow=getProgBundle(ed.devCode),loNow=pbNow.lspl,hiNow=pbNow.uspl;
+    const last=ed.segs[ed.segs.length-1];
+    ed.segs.push({sv:last?last.sv:Math.min(hiNow,Math.max(loNow,100)),tm:30,out:last?last.out:1000});
+    ed.dirty=true;
+    vEditor();
+  };
+  $("#view").querySelectorAll(".seg-card").forEach(card=>{
+    const i=Number(card.dataset.idx);
+    const s=ed.segs[i];
+    const svInp=card.querySelector(".ed-sv");
+    const hhInp=card.querySelector(".ed-hh");
+    const mmInp=card.querySelector(".ed-mm");
+    card.querySelectorAll("[data-step]").forEach(b=>{
+      b.onclick=()=>{
+        const pbNow=getProgBundle(ed.devCode);
+        s.sv=Math.max(pbNow.lspl,Math.min(pbNow.uspl,(Number(svInp.value)||0)+Number(b.dataset.step)));
+        svInp.value=s.sv;
+        ed.dirty=true;
+        updateEditorRow(i);
+      };
+    });
+    svInp.oninput=()=>{
+      const pbNow=getProgBundle(ed.devCode);
+      s.sv=Math.max(pbNow.lspl,Math.min(pbNow.uspl,Number(svInp.value)||0));
+      ed.dirty=true;
+      updateEditorRow(i);
+    };
+    const syncTm=()=>{
+      if(s.tm===9959) return;
+      let h=Math.max(0,Math.min(99,parseInt(hhInp.value,10)||0));
+      let m=Math.max(0,Math.min(59,parseInt(mmInp.value,10)||0));
+      if(h===99&&m===59) m=58;
+      s.tm=h*100+m;
+      ed.dirty=true;
+      updateEditorRow(i);
+    };
+    if(hhInp) hhInp.oninput=syncTm;
+    if(mmInp) mmInp.oninput=syncTm;
+    card.querySelector("[data-hold]").onclick=()=>{
+      s.tm=(s.tm===9959)?30:9959;
+      ed.dirty=true;
+      vEditor();
+    };
+    card.querySelectorAll("[data-mv]").forEach(b=>{
+      b.onclick=()=>{
+        const j=i+Number(b.dataset.mv);
+        if(j<0||j>=ed.segs.length) return;
+        [ed.segs[i],ed.segs[j]]=[ed.segs[j],ed.segs[i]];
+        ed.dirty=true;
+        vEditor();
+      };
+    });
+    card.querySelector("[data-dup]").onclick=()=>{
+      if(ed.segs.length>=maxSegs) return;
+      ed.segs.splice(i+1,0,Object.assign({},ed.segs[i]));
+      ed.dirty=true;
+      vEditor();
+    };
+    card.querySelector("[data-rm]").onclick=()=>{
+      if(ed.segs.length<=1) return;
+      ed.segs.splice(i,1);
+      ed.dirty=true;
+      vEditor();
+    };
+  });
+  $("#edSave").onclick=saveEditorToDevice;
+}
+function updateEditorRow(idx){
+  const ed=ST.ed;
+  if(!ed) return;
+  for(let k=idx;k<Math.min(idx+2,ed.segs.length);k++){
+    const prevT=k===0?Math.max(getProgBundle(ed.devCode).lspl,25):ed.segs[k-1].sv;
+    const kd=segKind(ed.segs[k],prevT);
+    const kdEl=$(`[data-kd="${k}"]`),rtEl=$(`[data-rt="${k}"]`);
+    if(kdEl){ kdEl.textContent=kd.k; kdEl.className="kind "+kd.cls; }
+    if(rtEl) rtEl.textContent=kd.rate;
+  }
+  updateEditorPreview();
+}
+function updateEditorPreview(){
+  const ed=ST.ed;
+  if(!ed) return;
+  const pb=getProgBundle(ed.devCode),u=pb.unit===1?"℉":"℃";
+  const c=buildCurve(ed.segs,Math.max(pb.lspl,25));
+  const chart=$("#edChart"),stats=$("#edStats"),cn=$("#edChainNote");
+  if(chart) chart.innerHTML=plotSVG(c.pts,[]);
+  if(stats){
+    const durStr=c.hasHold?(c.finiteMin>0?`${fmtHM(c.finiteMin)}+持溫`:"持續持溫"):fmtHM(c.finiteMin);
+    stats.innerHTML=`
+      <div class="fact"><div class="k">總段數</div><div class="v num">${ed.segs.length} 段</div></div>
+      <div class="fact"><div class="k">最高設定</div><div class="v num">${c.maxT}${u}</div></div>
+      <div class="fact"><div class="k">總計時長</div><div class="v num">${esc(durStr)}</div></div>`;
+  }
+  if(cn){
+    const gn=Math.max(1,Math.ceil(ed.segs.length/8));
+    if(gn>1){
+      cn.hidden=false;
+      cn.textContent=`注意：超過 8 段將自動串接並覆寫後續組別 P${pad(ed.ptn+1)}~P${pad(ed.ptn+gn-1)}。`;
+    }else cn.hidden=true;
+  }
+}
+function updateEditorLockOnly(){
+  const d=getDev(),perm=canRemoteOperate(d);
+  const nIssue=ST.ed?editorNameIssue(ST.ed.nameWord,ST.ed.nameSuffix):"";
+  const canSave=perm.ok&&!nIssue;
+  const btn=$("#edSave"),msg=$("#edMsg");
+  if(btn) btn.disabled=!canSave;
+  if(msg){
+    msg.className="msg"+(canSave?"":" warn");
+    msg.textContent=!perm.ok?perm.reason:(nIssue||"儲存後將同步寫入電爐控制器");
+  }
+}
+async function saveEditorToDevice(){
+  const ed=ST.ed;
+  if(!ed) return;
+  const nIssue=editorNameIssue(ed.nameWord,ed.nameSuffix);
+  if(nIssue){ toast(nIssue); return; }
+  const btn=$("#edSave");
+  btn.disabled=true;
+  btn.innerHTML='<span class="spin"></span>寫入中…';
+  try{
+    const segsArr=ed.segs.map(s=>[Number(s.sv),Number(s.tm),Number(s.out!=null?s.out:1000)]);
+    const cleanName=clipUtf8Bytes(composeProgramName(ed.nameWord,ed.nameSuffix),31)||`P${pad(ed.ptn)}`;
+    await api("/api/web/program-save",{
+      method:"POST",
+      body:JSON.stringify({deviceCode:ed.devCode,ptn:ed.ptn,name:cleanName,segs:segsArr,delete:false})
+    });
+    ed.dirty=false;
+    await loadPrograms(ed.devCode,false);
+    toast(`已成功寫入 P${pad(ed.ptn)}`);
+    go("programs");
+  }catch(e){
+    toast("寫入失敗："+e.message);
+    btn.disabled=false;
+    btn.textContent="儲存並寫入電爐";
+  }
+}
+
+/* ---------- 3. 預約啟動 ---------- */
+function fmtDtSpec(dt){
+  return `${dt.getFullYear()}/${pad(dt.getMonth()+1)}/${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+function fmtDtLabel(dt){
+  const wds=["日","一","二","三","四","五","六"];
+  return `${fmtDtSpec(dt)} (${wds[dt.getDay()]})`;
+}
+function openSchedulePickerModal(initDt,onConfirm){
+  const base=initDt?new Date(initDt.getTime()):new Date(Date.now()+30*60000);
+  let selY=base.getFullYear(),selM=base.getMonth(),selD=base.getDate();
+  let selH=base.getHours(),selMin=base.getMinutes();
+  let viewY=selY,viewM=selM;
+
+  const host=$("#modalHost");
+  const hrOpts=Array.from({length:24},(_,h)=>`<option value="${h}" ${h===selH?"selected":""}>${pad(h)} 時</option>`).join("");
+  const mnOpts=Array.from({length:60},(_,m)=>`<option value="${m}" ${m===selMin?"selected":""}>${pad(m)} 分</option>`).join("");
+  host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
+    <h3>挑選預約日期時間</h3>
+    <div class="dt-cal-hd">
+      <button type="button" class="btn sm" id="dtPrevM">‹ 上月</button>
+      <b id="dtMonthLbl"></b>
+      <button type="button" class="btn sm" id="dtNextM">下月 ›</button>
+    </div>
+    <div class="dt-wds"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+    <div class="dt-days" id="dtDays"></div>
+    <div class="dt-tm-grid">
+      <select class="sel num" id="dtHour">${hrOpts}</select>
+      <b style="font-size:18px;color:var(--mu)">:</b>
+      <select class="sel num" id="dtMin">${mnOpts}</select>
+    </div>
+    <div class="quick-chips" style="margin-top:8px">
+      <button type="button" class="qchip" data-qmin="0">:00</button>
+      <button type="button" class="qchip" data-qmin="15">:15</button>
+      <button type="button" class="qchip" data-qmin="30">:30</button>
+      <button type="button" class="qchip" data-qmin="45">:45</button>
+    </div>
+    <div class="dt-prev-bar" id="dtPrev"></div>
+    <div class="btns">
+      <button type="button" class="btn" id="dtCancel">取消</button>
+      <button type="button" class="btn pri" id="dtConfirm">確認</button>
+    </div>
+  </div></div>`;
+
+  const candDate=()=>new Date(selY,selM,selD,selH,selMin,0,0);
+  const drawCal=()=>{
+    $("#dtMonthLbl").textContent=`${viewY} 年 ${viewM+1} 月`;
+    const firstWd=new Date(viewY,viewM,1).getDay();
+    const dim=new Date(viewY,viewM+1,0).getDate();
+    const now=new Date(),todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+    let html="";
+    for(let k=0;k<firstWd;k++) html+="<span></span>";
+    for(let d=1;d<=dim;d++){
+      const dayTs=new Date(viewY,viewM,d).getTime();
+      const isPast=dayTs<todayStart;
+      const isToday=dayTs===todayStart;
+      const isSel=(viewY===selY && viewM===selM && d===selD);
+      html+=`<button type="button" class="dt-day${isToday?" today":""}${isSel?" on":""}" data-d="${d}" ${isPast?"disabled":""}>${d}</button>`;
+    }
+    $("#dtDays").innerHTML=html;
+    $("#dtDays").querySelectorAll("[data-d]").forEach(btn=>{
+      btn.onclick=()=>{
+        selY=viewY; selM=viewM; selD=Number(btn.dataset.d);
+        drawCal();
+        drawPrev();
+      };
+    });
+  };
+  const drawPrev=()=>{
+    const dt=candDate();
+    const bad=dt.getTime()<=Date.now();
+    const box=$("#dtPrev");
+    box.className="dt-prev-bar"+(bad?" err":"");
+    box.innerHTML=`<span>${bad?"不可早於現在":"預計啟動時間"}</span><span class="num">${fmtDtLabel(dt)}</span>`;
+  };
+  drawCal();
+  drawPrev();
+
+  $("#dtPrevM").onclick=()=>{ if(viewM===0){viewY--;viewM=11;}else viewM--; drawCal(); };
+  $("#dtNextM").onclick=()=>{ if(viewM===11){viewY++;viewM=0;}else viewM++; drawCal(); };
+  $("#dtHour").onchange=e=>{ selH=Number(e.target.value)||0; drawPrev(); };
+  $("#dtMin").onchange=e=>{ selMin=Number(e.target.value)||0; drawPrev(); };
+  host.querySelectorAll("[data-qmin]").forEach(b=>b.onclick=()=>{
+    selMin=Number(b.dataset.qmin)||0;
+    $("#dtMin").value=String(selMin);
+    drawPrev();
+  });
+  $("#dtCancel").onclick=()=>{ host.innerHTML=""; };
+  $("#dtConfirm").onclick=()=>{
+    const dt=candDate();
+    if(dt.getTime()<=Date.now()){
+      drawPrev();
+      toast("預約時間不可早於現在");
+      return;
+    }
+    host.innerHTML="";
+    onConfirm(dt);
+  };
+  host.querySelector(".scrim").onclick=e=>{if(e.target===e.currentTarget)host.innerHTML="";};
+}
+function vSchedule(){
+  const d=getDev();
+  if(!d) return;
+  const pb=getProgBundle(d.deviceCode),groups=pb.groups;
+  const permOp=canRemoteOperate(d),permMgr=canManageServer(d);
+  const opts=[];
+  for(let i=1;i<=18;i++){
+    if(getConsumedBy(groups,i)) continue;
+    const mp=getMergedProgram(groups,i);
+    if(!mp.segs.length && i>6) continue;
+    opts.push(`<option value="${i}">${esc(mp.codeLabel)} ${esc(mp.name)}</option>`);
+  }
+  const schs=d.schedules||[];
+  const listHtml=renderSchedulesHTML(schs,permMgr.ok);
+  if(!ST.schDt || ST.schDt.getTime()<=Date.now()){
+    ST.schDt=new Date(Date.now()+30*60000);
+    ST.schDt.setSeconds(0,0);
+  }
+
+  $("#view").innerHTML=`<div class="two-col">
+    <section class="card">
+      <div class="card-hd"><h2>新增預約啟動</h2></div>
+      <form class="form" id="schForm" novalidate>
+        <label>要啟動的程式
+          <select class="sel" id="schPtn">${opts.join("")}</select>
+        </label>
+        <label>預約日期時間
+          <button type="button" class="dt-pick-btn" id="schPickBtn">
+            <span class="dt-l">${ICON.cal}<span class="num" id="schDtText">${esc(fmtDtLabel(ST.schDt))}</span></span>
+            <span class="dt-tag">選擇時間</span>
+          </button>
+        </label>
+        <div class="quick-chips">
+          <button type="button" class="qchip" data-q="10">10分後</button>
+          <button type="button" class="qchip" data-q="30">30分後</button>
+          <button type="button" class="qchip" data-q="60">1小時後</button>
+          <button type="button" class="qchip" data-q="120">2小時後</button>
+          <button type="button" class="qchip" data-q="tmr8">明天 08:00</button>
+        </div>
+        <button class="btn pri" type="submit" ${permMgr.ok&&d.remoteCtrl?"":"disabled"}>加入排程</button>
+        <div class="lbl" id="schMsg" style="${!permMgr.ok||!d.remoteCtrl?"color:var(--warn)":""}">${permMgr.ok?(d.remoteCtrl?"":"電爐本機已停用遠端控制，無法預約。"):esc(permMgr.reason)}</div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2>已排程清單</h2><span class="lbl num" id="schCnt">${schs.length} 筆待執行</span></div>
+      <div id="schList">${listHtml}</div>
+    </section>
+  </div>`;
+
+  const setSchDt=dt=>{
+    dt.setSeconds(0,0);
+    ST.schDt=dt;
+    $("#schDtText").textContent=fmtDtLabel(dt);
+    const msg=$("#schMsg");
+    if(msg && permMgr.ok && d.remoteCtrl){
+      msg.style.color="";
+      msg.textContent="";
+    }
+  };
+  $("#schPickBtn").onclick=()=>{
+    openSchedulePickerModal(ST.schDt,picked=>setSchDt(picked));
+  };
+  $("#view").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+    const q=b.dataset.q;
+    let dt;
+    if(q==="tmr8"){
+      dt=new Date();
+      dt.setDate(dt.getDate()+1);
+      dt.setHours(8,0,0,0);
+    }else{
+      dt=new Date(Date.now()+(Number(q)||30)*60000);
+    }
+    setSchDt(dt);
+  });
+  $("#schForm").onsubmit=async e=>{
+    e.preventDefault();
+    if(!ST.schDt || ST.schDt.getTime()<=Date.now()){
+      const msg=$("#schMsg");
+      if(msg){ msg.style.color="var(--dg)"; msg.textContent="預約時間不可早於現在"; }
+      toast("預約時間不可早於現在");
+      return;
+    }
+    try{
+      const res=await api("/api/web/schedule",{method:"POST",body:JSON.stringify({
+        deviceCode:d.deviceCode,ptn:Number($("#schPtn").value),timeSpec:fmtDtSpec(ST.schDt)
+      })});
+      toast(`已預約於 ${res.runAtStr} 啟動`);
+      ST.schDt=null;
+      await refreshState(false);
+      render();
+    }catch(err){
+      const msg=$("#schMsg");
+      if(msg){ msg.style.color="var(--dg)"; msg.textContent=err.message; }
+      toast(err.message);
+    }
+  };
+  bindScheduleCancel();
+}
+function renderSchedulesHTML(schs,allowCancel){
+  if(!schs.length) return `<div class="empty-note">${ICON.cal}<p>目前沒有待執行的預約啟動</p></div>`;
+  return schs.map(s=>`<div class="sch">
+    <div class="tm num">${esc((s.runAtStr||"").slice(11,16)||s.runAtStr)}</div>
+    <div class="info">
+      <b>啟動 P${pad(s.ptn)}</b>
+      <span>${esc(s.runAtStr)} · 剩餘 ${fmtSecHM(s.remSec)} · 來源 ${esc(s.srcLabel||s.source||"Web")}</span>
+    </div>
+    <button class="btn sm dg" data-cancel-sch="${s.id}" ${allowCancel?"":"disabled"}>取消</button>
+  </div>`).join("");
+}
+function bindScheduleCancel(){
+  $("#view").querySelectorAll("[data-cancel-sch]").forEach(b=>{
+    b.onclick=async()=>{
+      try{
+        await api("/api/web/schedule-cancel",{method:"POST",body:JSON.stringify({id:Number(b.dataset.cancelSch)})});
+        toast("已取消預約");
+        await refreshState(false);
+        render();
+      }catch(e){ toast(e.message); }
+    };
+  });
+}
+function renderScheduleListOnly(){
+  const d=getDev(),list=$("#schList"),cnt=$("#schCnt");
+  if(!d||!list) return;
+  const schs=d.schedules||[];
+  if(cnt) cnt.textContent=`${schs.length} 筆待執行`;
+  list.innerHTML=renderSchedulesHTML(schs,canManageServer(d).ok);
+  bindScheduleCancel();
+}
+
+/* ---------- 4. 歷史紀錄（多筆瀏覽 + 規劃/實際曲線對照） ---------- */
+function vRecords(){
+  const d=getDev();
+  if(!d) return;
+  const recs=ST.recordsByDev[d.deviceCode]||[];
+  if(!recs.length){
+    $("#view").innerHTML=`<div class="card"><div class="empty-note">${ICON.rec}<p>尚無已上傳的歷史燒成紀錄（每次電爐完成或停止燒成後會自動儲存於此）</p><button class="btn sm" id="bRefRec" style="margin-top:12px">重新載入</button></div></div>`;
+    $("#bRefRec").onclick=()=>loadRecords(d.deviceCode,false).then(render);
+    return;
+  }
+  const idx=Math.min(ST.selRecIdx,recs.length-1);
+  const rec=recs[idx];
+  const u=rec.unit===1?"℉":"℃";
+  const actPts=(Array.isArray(rec.pts)?rec.pts:[]).map(p=>[Number(p[0]||0)/60,Number(p[1]||0)]);
+  const planSegs=(Array.isArray(rec.plan)?rec.plan:[]).map(s=>Array.isArray(s)?{sv:Number(s[0]||0),tm:Number(s[1]||0),out:s[2]!=null?Number(s[2]):1000}:{sv:Number(s.sv||0),tm:Number(s.tm||0),out:1000});
+  const initPv=actPts.length?actPts[0][1]:25;
+  const planCurve=planSegs.length?buildCurve(planSegs,initPv):null;
+
+  const tabsHtml=recs.map((r,i)=>`<button class="rec-tab ${i===idx?"on":""}" data-rec-idx="${i}">
+    <b>${esc(r.ptnCode||"--")} ${esc(r.ptnName||"")}</b>
+    <span>${esc(r.finishedStr)} · 最高 ${r.peakTemp}${r.unit===1?"℉":"℃"}</span>
+  </button>`).join("");
+
+  let rowsHtml="";
+  if(planSegs.length){
+    rowsHtml=planSegs.map((s,k)=>{
+      const prevT=k===0?initPv:planSegs[k-1].sv;
+      const kd=segKind(s,prevT);
+      return `<tr><td>第 ${k+1} 段 (${kd.k})</td><td class="num">${s.sv}${u}</td><td class="num">${esc(fmtTM(s.tm))}</td><td>${esc(kd.rate)}</td></tr>`;
+    }).join("");
+  }else if(actPts.length){
+    const pk=actPts.reduce((a,b)=>b[1]>a[1]?b:a,actPts[0]);
+    const end=actPts[actPts.length-1];
+    rowsHtml=`
+      <tr><td>起點</td><td class="num">${actPts[0][1]}${u}</td><td class="num">${actPts[0][0].toFixed(1)} 分</td><td>記錄開始</td></tr>
+      <tr><td>最高峰</td><td class="num">${pk[1]}${u}</td><td class="num">${pk[0].toFixed(1)} 分</td><td>爐溫峰值</td></tr>
+      <tr><td>終點</td><td class="num">${end[1]}${u}</td><td class="num">${end[0].toFixed(1)} 分</td><td>結束溫度</td></tr>`;
+  }else{
+    rowsHtml=`<tr><td colspan="4" style="color:var(--mu)">此筆紀錄未包含分段明細</td></tr>`;
+  }
+
+  $("#view").innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <div class="lbl">近期歷史紀錄（共 ${recs.length} 筆，最多保存 20 筆）</div>
+      <button class="btn sm" id="bRefRec">↻ 重新整理</button>
+    </div>
+    <div class="rec-tabs">${tabsHtml}</div>
+    <section class="card">
+      <div class="card-hd"><h2>${esc(rec.ptnCode||"")} ${esc(rec.ptnName||"")}</h2><span class="pill ok">完成時間 ${esc(rec.finishedStr)}</span></div>
+      <div class="kv">
+        <div class="fact"><div class="k">使用程式</div><div class="v">${esc(rec.ptnCode||"--")}</div></div>
+        <div class="fact"><div class="k">最高實測溫度</div><div class="v num">${rec.peakTemp}${u}</div></div>
+        <div class="fact"><div class="k">總燒成耗時</div><div class="v num">${esc(rec.totalStr||fmtSecHM(rec.totalSec||0))}</div></div>
+        <div class="fact"><div class="k">取樣點數</div><div class="v num">${actPts.length} 點</div></div>
+      </div>
+      <div class="card-hd"><h2>溫度曲線紀錄</h2>
+        <div class="chart-legend"><span><i></i>實測曲線</span>${planCurve?'<span><i class="d"></i>當時規劃</span>':""}</div>
+      </div>
+      <div class="chart">${plotSVG(planCurve?planCurve.pts:[],actPts)}</div>
+      <div style="margin-top:18px"><h2 style="font-size:15px;margin-bottom:8px">${planSegs.length?"當時程式分段結構":"關鍵曲線節點"}</h2>
+        <table class="seg-table"><thead><tr><th>階段</th><th>目標</th><th>設定時間</th><th>備註</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      </div>
+    </section>`;
+
+  $("#bRefRec").onclick=()=>loadRecords(d.deviceCode,false).then(render);
+  $("#view").querySelectorAll("[data-rec-idx]").forEach(el=>el.onclick=()=>{
+    ST.selRecIdx=Number(el.dataset.recIdx)||0;
+    vRecords();
+  });
+}
+
+/* ---------- 5. 裝置資訊與執行操作紀錄 ---------- */
+function vDevice(){
+  const d=getDev();
+  if(!d) return;
+  const u=unitStr(d),permMgr=canManageServer(d);
+  const logs=ST.rlogsByDev[d.deviceCode]||[];
+  const logsHtml=logs.length
+    ?`<div style="overflow-x:auto"><table class="seg-table">
+        <thead><tr><th>時間</th><th>來源</th><th>操作人</th><th>操作內容</th><th>狀態</th></tr></thead>
+        <tbody>${logs.map(l=>`<tr>
+          <td class="num lbl" style="white-space:nowrap">${esc(l.timeStr)}</td>
+          <td><span class="pill ${l.isRemote?"hold":"run"}" style="height:22px;padding:0 8px;font-size:11.5px">${l.isRemote?"遠端":"本地"}</span></td>
+          <td class="mono">${esc(l.src)}</td>
+          <td>${esc(l.action)}</td>
+          <td><span class="pill ${l.ok?"ok":"err"}" style="height:22px;padding:0 8px;font-size:11.5px">${l.ok?"成功":"失敗"}</span></td>
+        </tr>`).join("")}</tbody>
+      </table></div>`
+    :`<div class="empty-note" style="padding:20px 10px">尚無執行操作紀錄</div>`;
+
+  $("#view").innerHTML=`<div class="two-col rev">
+    <div style="display:grid;gap:16px">
+      <section class="card">
+        <div class="card-hd"><h2>裝置硬體與網路狀態</h2><span class="pill ${d.online?"ok":"err"}"><i></i>${d.online?"線上":"離線"}</span></div>
+        <div class="kv">
+          <div class="fact"><div class="k">裝置名稱</div><div class="v">${esc(d.deviceName||"--")}</div></div>
+          <div class="fact"><div class="k">設備代碼</div><div class="v mono" style="font-size:15px;padding-top:3px">${esc(d.deviceCode)}</div></div>
+          <div class="fact"><div class="k">Wi-Fi SSID</div><div class="v">${esc(d.wifiSsid||"--")}</div></div>
+          <div class="fact"><div class="k">訊號強度</div><div class="v num">${d.rssi?`${d.rssi} dBm`:"--"}</div></div>
+          <div class="fact"><div class="k">區域網路 IP</div><div class="v mono" style="font-size:16px">${esc(d.wifiIp||"--")}</div></div>
+          <div class="fact"><div class="k">韌體 / 溫標</div><div class="v num">v${d.fwVer||"--"} · ${u} (${d.lspl}~${d.uspl})</div></div>
+          <div class="fact"><div class="k">本機遠端開關</div><div class="v">${d.remoteCtrl?"允許遠端控制":"已停用遠端"}</div></div>
+          <div class="fact"><div class="k">線上檢視裝置數</div><div class="v num">${ST.ctrl.viewerCount} 台</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd"><h2>執行操作紀錄</h2><button class="btn sm" id="bRefLogs">↻ 重新整理</button></div>
+        <div>${logsHtml}</div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-hd"><h2>連線與 LINE 通知設定</h2></div>
+      <div class="bind"><div class="l"><div class="ic">${ICON.pc}</div><div><div class="t">目前連線裝置</div><div class="d lbl">${ST.ctrl.isController?"持有控制權（最後登入）":`僅檢視（${esc(ST.ctrl.controllerIp||"其他裝置")} 控制中）`}</div></div></div><span class="pill ${ST.ctrl.isController?"ok":"hold"}"><i></i>${ST.ctrl.isController?"控制中":"檢視中"}</span></div>
+      <div class="bind"><div class="l"><div class="ic">${ICON.line}</div><div><div class="t">LINE 官方帳號</div><div class="d lbl">${d.lineBound?esc(d.lineName||"已綁定"):"請在 LINE 輸入設備驗證碼綁定"}</div></div></div><span class="pill ${d.lineBound?"ok":""}"><i></i>${d.lineBound?"已綁定":"未綁定"}</span></div>
+      <div class="row">
+        <div><div class="t">燒成完成推播</div><div class="d">程式正常結束時發送 LINE 報告與曲線數據</div></div>
+        <button class="sw" role="switch" id="swNotifyFin" aria-checked="${d.notifyFinish}" ${permMgr.ok&&d.lineBound?"":"disabled"}></button>
+      </div>
+      <div class="row">
+        <div><div class="t">異常警報即時通知</div><div class="d">斷偶、超溫或通訊中斷立即推送 LINE 警示</div></div>
+        <button class="sw" role="switch" id="swNotifyAlm" aria-checked="${d.notifyAlarm}" ${permMgr.ok&&d.lineBound?"":"disabled"}></button>
+      </div>
+      <div style="display:grid;gap:10px;margin-top:16px">
+        <button class="btn" id="bSwitchDev">切換或綁定新電爐 (${ST.devices.length})</button>
+        <button class="btn dg" id="unpair">解除此電爐配對</button>
+      </div>
+    </section>
+  </div>`;
+
+  $("#bRefLogs").onclick=()=>loadRemoteLogs(d.deviceCode).then(()=>toast("控制紀錄已更新"));
+  $("#swNotifyFin").onclick=()=>toggleNotify(d.deviceCode,{notifyFinish:!d.notifyFinish});
+  $("#swNotifyAlm").onclick=()=>toggleNotify(d.deviceCode,{notifyAlarm:!d.notifyAlarm});
+  $("#bSwitchDev").onclick=openDeviceSwitcher;
+  $("#unpair").onclick=unpairCurrent;
+}
+async function toggleNotify(devCode,patch){
+  try{
+    await api("/api/web/notify",{method:"POST",body:JSON.stringify(Object.assign({deviceCode:devCode},patch))});
+    await refreshState(false);
+    render();
+    toast("通知設定已更新");
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------- 啟動流程 ---------- */
+buildChrome();
+enterApp().catch(err=>{
+  $("#bootMsg").hidden=true;
+  showGate();
+});
+})();
+</script>
+</body>
+</html>
