@@ -288,6 +288,7 @@
   .tm-pair span{font-size:12.5px;color:var(--mu);font-weight:700;white-space:nowrap}
   .hold-btn{height:48px;padding:0 11px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);font-size:12.5px;font-weight:800;color:var(--mu);white-space:nowrap}
   .hold-btn.on{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+  .hold-btn[disabled]{opacity:.45;pointer-events:none}
   .field small{display:block;font-size:12px;color:var(--mu);margin-top:4px}
   .add-seg{height:50px;border-radius:14px;border:2px dashed color-mix(in srgb,var(--ac) 45%,var(--line));color:var(--ac);font-weight:800}
   .add-seg:hover{background:var(--ac-soft)}
@@ -468,7 +469,7 @@
   <aside class="side">
     <div>
       <div class="brand">
-        <div class="brand-mark"><img src="LOGO-white.png" alt="SUNRISE"></div>
+        <div class="brand-mark"><img src="LOGO.png" alt="SUNRISE"></div>
         <div><div class="brand-name">SUNRISE</div><div class="brand-sub">遠端控制台</div></div>
       </div>
       <nav class="nav" id="sideNav"></nav>
@@ -482,7 +483,7 @@
   <div>
     <header class="top">
       <div class="brand">
-        <div class="brand-mark"><img src="LOGO-white.png" alt="SUNRISE"></div>
+        <div class="brand-mark"><img src="LOGO.png" alt="SUNRISE"></div>
         <div class="brand-name">SUNRISE</div>
       </div>
       <h1 class="page-title" id="pageTitle">總覽</h1>
@@ -624,12 +625,11 @@ function splitProgramName(full){
 /* ---------- TAIE DB5090 時間與 8段串接規則 ---------- */
 function tmToMinutes(tm){
   tm=Number(tm);
-  if(!Number.isFinite(tm)||tm<0||tm===9959) return 0;
+  if(!Number.isFinite(tm)||tm<0) return 0;
   return Math.floor(tm/100)*60+(tm%100);
 }
 function fmtTM(tm){
   tm=Number(tm);
-  if(tm===9959) return "持續持溫";
   if(!Number.isFinite(tm)||tm<0) return "--";
   if(tm===0) return "00:00 直跳";
   return `${pad(Math.floor(tm/100))}:${pad(tm%100)}`;
@@ -696,7 +696,7 @@ function getMergedProgram(groups,startId){
   startId=Math.max(1,Math.min(18,startId|0));
   const groupIds=[];
   const segs=[];
-  let totalMin=0,maxTemp=-1999,hasHold=false;
+  let totalMin=0,maxTemp=-1999;
   let cur=startId;
   while(true){
     groupIds.push(cur);
@@ -704,8 +704,7 @@ function getMergedProgram(groups,startId){
     for(const s of g.segs){
       if(segs.length<MAX_CHAIN_SEGS) segs.push(Object.assign({},s));
       if(s.sv>maxTemp) maxTemp=s.sv;
-      if(s.tm===9959) hasHold=true;
-      else if(s.tm>0) totalMin+=tmToMinutes(s.tm);
+      if(s.tm>0) totalMin+=tmToMinutes(s.tm);
     }
     if(!doesChainNext(groups,cur)||groupIds.length>=18) break;
     cur++;
@@ -718,41 +717,33 @@ function getMergedProgram(groups,startId){
     groupIds,
     segs,
     totalMin,
-    maxTemp:segs.length?maxTemp:25,
-    hasHold
+    maxTemp:segs.length?maxTemp:25
   };
 }
 function buildCurve(segs,startT=25){
-  let finite=0;
-  for(const s of segs){
-    if(s.tm!==9959 && s.tm>0) finite+=tmToMinutes(s.tm);
-  }
-  const holdSpan=Math.max(15,Math.round((finite||100)*0.15));
   let t=0,T=startT,maxT=startT,minT=startT;
-  const pts=[{t:0,T:startT,hold:false}];
+  const pts=[{t:0,T:startT}];
   for(const s of segs){
-    const isHold=s.tm===9959;
-    const m=isHold?holdSpan:tmToMinutes(s.tm);
+    const m=tmToMinutes(s.tm);
     if(m===0){
-      pts.push({t,T:s.sv,hold:false});
+      pts.push({t,T:s.sv});
     }else{
       t+=m;
-      pts.push({t,T:s.sv,hold:isHold});
+      pts.push({t,T:s.sv});
     }
     T=s.sv;
     if(T>maxT) maxT=T;
     if(T<minT) minT=T;
   }
-  return {pts,totalMin:t,finiteMin:finite,maxT,minT,hasHold:segs.some(x=>x.tm===9959)};
+  return {pts,totalMin:t,finiteMin:t,maxT,minT};
 }
 function segKind(seg,prevT){
-  if(seg.tm===9959) return {k:"持溫",cls:"",rate:"持續持溫 (∞)"};
   if(seg.tm===0) return {k:"直跳",cls:"up",rate:"目標直接跳段"};
   const d=seg.sv-prevT,m=tmToMinutes(seg.tm);
   const r=m?((d/m).toFixed(1).replace(/\.0$/,"")):"0";
   if(d>0) return {k:"升溫",cls:"up",rate:`+${r}°/分`};
   if(d<0) return {k:"降溫",cls:"down",rate:`${r}°/分`};
-  return {k:"恆溫",cls:"",rate:"保持目標溫度"};
+  return {k:"持溫",cls:"",rate:"保持目標溫度"};
 }
 
 /* ---------- 曲線繪圖 ---------- */
@@ -795,10 +786,6 @@ function plotSVG(planPts,actualPts,opts={}){
       const pArea=`${pD} L${sx(maxPlanT).toFixed(1)},${sy(yMin).toFixed(1)} L${sx(0).toFixed(1)},${sy(yMin).toFixed(1)} Z`;
       planEl=`<path d="${pArea}" fill="var(--ac)" opacity=".10"/>`+planEl;
     }
-    const last=planPts[planPts.length-1];
-    if(last&&last.hold){
-      planEl+=`<text x="${(sx(last.t)-4).toFixed(1)}" y="${(sy(last.T)-8).toFixed(1)}" text-anchor="end" font-size="11" font-weight="800" fill="var(--ok)">∞ 持溫</text>`;
-    }
   }else if(opts.targetTemp!=null){
     const yy=sy(opts.targetTemp).toFixed(1);
     planEl=`<line x1="${P.l}" y1="${yy}" x2="${W-P.r}" y2="${yy}" stroke="var(--mu)" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>`;
@@ -838,7 +825,7 @@ function devState(d){
   if(d.err) return {t:"異常警報",cls:"err"};
   if(!d.commOk) return {t:"溫控通訊中斷",cls:"hold"};
   if(d.halted) return {t:"已暫停",cls:"hold"};
-  if(d.running) return {t:d.remSec<0?"持續持溫中":"運轉中",cls:"run"};
+  if(d.running) return {t:"運轉中",cls:"run"};
   return {t:"待機",cls:"ok"};
 }
 function canRemoteOperate(d){
@@ -1368,7 +1355,7 @@ function vOverview(){
     if(cons) continue;
     const mp=getMergedProgram(groups,i);
     if(!mp.segs.length && i!==ST.ovPickPtn) continue;
-    const dur=mp.segs.length?(mp.hasHold?"含持溫":fmtHM(mp.totalMin)):"空程式";
+    const dur=mp.segs.length?fmtHM(mp.totalMin):"空程式";
     optsHtml.push(`<option value="${i}" ${i===ST.ovPickPtn?"selected":""}>${esc(mp.codeLabel)} ${esc(mp.name)}（${dur}）</option>`);
   }
   if(!optsHtml.length){
@@ -1479,7 +1466,7 @@ function vOverview(){
   if(bStart) bStart.onclick=()=>{
     const pid=Number($("#ovPtn").value)||1;
     const mp=getMergedProgram(groups,pid);
-    const info=mp.segs.length?`共 ${mp.segs.length} 段（${mp.codeLabel}），峰值 ${mp.maxTemp}${u}，時間 ${mp.hasHold?"含持溫":fmtHM(mp.totalMin)}。`:"將以控制器目前儲存之程式啟動。";
+    const info=mp.segs.length?`共 ${mp.segs.length} 段（${mp.codeLabel}），峰值 ${mp.maxTemp}${u}，時間 ${fmtHM(mp.totalMin)}。`:"將以控制器目前儲存之程式啟動。";
     ask(`確定遠端啟動 P${pad(pid)}？`,`將在「${d.deviceName}」啟動程式 ${mp.name}。${info}`,[
       {t:"取消",cls:"",fn(){}},
       {t:"確定啟動",cls:"pri",fn:()=>sendCmd(d.deviceCode,"START",pid)}
@@ -1539,7 +1526,7 @@ function vPrograms(){
     }
     const mp=getMergedProgram(groups,i);
     const isRun=runMaster===i;
-    const dur=mp.hasHold?(mp.totalMin>0?`${fmtHM(mp.totalMin)} + 持溫`:"持續持溫"):fmtHM(mp.totalMin);
+    const dur=fmtHM(mp.totalMin);
     cardsHtml+=`<article class="card pc ${isRun?"running":""}">
       <div class="pc-body">
         <div class="hd">
@@ -1684,9 +1671,9 @@ function vEditor(){
   const segCards=ed.segs.map((s,idx)=>{
     const prevT=idx===0?Math.max(lo,25):ed.segs[idx-1].sv;
     const kd=segKind(s,prevT);
-    const isHold=s.tm===9959;
-    const hh=isHold?99:Math.floor((s.tm||0)/100);
-    const mm=isHold?59:(s.tm||0)%100;
+    const hh=Math.floor((s.tm||0)/100);
+    const mm=(s.tm||0)%100;
+    const isSamePrev=idx>0 && Number(s.sv)===Number(prevT);
     const grpIdx=ed.ptn+Math.floor(idx/8);
     const slotIdx=(idx%8)+1;
     return `<div class="seg-card" data-idx="${idx}">
@@ -1711,15 +1698,15 @@ function vEditor(){
           <small class="ed-rng">範圍 ${lo} ~ ${hi} ${u}</small>
         </div>
         <div class="field">
-          <span>階段時間（時:分 / 99:59持溫）</span>
+          <span>階段時間（時:分）</span>
           <div class="tm-wrap">
-            <div class="tm-pair" ${isHold?'style="opacity:.5"':""}>
-              <input type="number" class="ed-hh" value="${hh}" min="0" max="99" ${isHold?"disabled":""}/><span>時</span>
-              <input type="number" class="ed-mm" value="${mm}" min="0" max="59" ${isHold?"disabled":""}/><span>分</span>
+            <div class="tm-pair">
+              <input type="number" class="ed-hh" value="${hh}" min="0" max="99"/><span>時</span>
+              <input type="number" class="ed-mm" value="${mm}" min="0" max="59"/><span>分</span>
             </div>
-            <button type="button" class="hold-btn ${isHold?"on":""}" data-hold="${idx}">${isHold?"∞ 持溫中":"設為持溫"}</button>
+            <button type="button" class="hold-btn ${isSamePrev?"on":""}" data-hold="${idx}" ${idx===0?"disabled":""} title="${idx===0?"第 1 段無上一段溫度可設":"設為與上一段相同溫度"}">設為持溫</button>
           </div>
-          <small>0 時 0 分 = 直跳目標；點右側切換 99:59 無限持溫</small>
+          <small>0 時 0 分 = 直跳目標；點右側「設為持溫」帶入上段溫度，時間自行設定</small>
         </div>
       </div>
     </div>`;
@@ -1818,10 +1805,8 @@ function vEditor(){
       updateEditorRow(i);
     };
     const syncTm=()=>{
-      if(s.tm===9959) return;
       let h=Math.max(0,Math.min(99,parseInt(hhInp.value,10)||0));
       let m=Math.max(0,Math.min(59,parseInt(mmInp.value,10)||0));
-      if(h===99&&m===59) m=58;
       s.tm=h*100+m;
       ed.dirty=true;
       updateEditorRow(i);
@@ -1829,9 +1814,13 @@ function vEditor(){
     if(hhInp) hhInp.oninput=syncTm;
     if(mmInp) mmInp.oninput=syncTm;
     card.querySelector("[data-hold]").onclick=()=>{
-      s.tm=(s.tm===9959)?30:9959;
+      if(i<=0) return;
+      const pbNow=getProgBundle(ed.devCode);
+      const prevSv=Math.max(pbNow.lspl,Math.min(pbNow.uspl,Number(ed.segs[i-1].sv)||0));
+      s.sv=prevSv;
+      svInp.value=prevSv;
       ed.dirty=true;
-      vEditor();
+      updateEditorRow(i);
     };
     card.querySelectorAll("[data-mv]").forEach(b=>{
       b.onclick=()=>{
@@ -1860,12 +1849,14 @@ function vEditor(){
 function updateEditorRow(idx){
   const ed=ST.ed;
   if(!ed) return;
+  const lo=getProgBundle(ed.devCode).lspl;
   for(let k=idx;k<Math.min(idx+2,ed.segs.length);k++){
-    const prevT=k===0?Math.max(getProgBundle(ed.devCode).lspl,25):ed.segs[k-1].sv;
+    const prevT=k===0?Math.max(lo,25):ed.segs[k-1].sv;
     const kd=segKind(ed.segs[k],prevT);
-    const kdEl=$(`[data-kd="${k}"]`),rtEl=$(`[data-rt="${k}"]`);
+    const kdEl=$(`[data-kd="${k}"]`),rtEl=$(`[data-rt="${k}"]`),holdEl=$(`[data-hold="${k}"]`);
     if(kdEl){ kdEl.textContent=kd.k; kdEl.className="kind "+kd.cls; }
     if(rtEl) rtEl.textContent=kd.rate;
+    if(holdEl) holdEl.classList.toggle("on",k>0 && Number(ed.segs[k].sv)===Number(prevT));
   }
   updateEditorPreview();
 }
@@ -1877,7 +1868,7 @@ function updateEditorPreview(){
   const chart=$("#edChart"),stats=$("#edStats"),cn=$("#edChainNote");
   if(chart) chart.innerHTML=plotSVG(c.pts,[]);
   if(stats){
-    const durStr=c.hasHold?(c.finiteMin>0?`${fmtHM(c.finiteMin)}+持溫`:"持續持溫"):fmtHM(c.finiteMin);
+    const durStr=fmtHM(c.totalMin);
     stats.innerHTML=`
       <div class="fact"><div class="k">總段數</div><div class="v num">${ed.segs.length} 段</div></div>
       <div class="fact"><div class="k">最高設定</div><div class="v num">${c.maxT}${u}</div></div>
