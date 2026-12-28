@@ -2005,7 +2005,7 @@ function openTemplateDownloadModal(tplList,presetSlots){
   const host=$("#modalHost");
   host.innerHTML=`<div class="scrim"><div class="sheet wide" role="dialog" aria-modal="true">
     <h3>下載範例到電爐程式</h3>
-    <p>請選擇要存入的電爐程式編號（P01~P18）。若選擇的位置原本已有程式，確認時會先詢問是否取代。</p>
+    <p>請選擇要存入的電爐程式編號（P01~P18）。</p>
     ${!perm.ok?`<div class="banner err" style="margin-bottom:10px">${ICON.warn}<div>${esc(perm.reason)}</div></div>`:""}
     <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
       <button type="button" class="btn sm" id="tplAutoSlots">自動配對空白組別</button>
@@ -2049,7 +2049,7 @@ function openTemplateDownloadModal(tplList,presetSlots){
         overwrites.push({idx,tpl:it.tpl,tp:it.tp,startPtn:p,spanTxt,existing:sp.summary});
         row.className="tpl-dl-item warn";
         note.className="tpl-dl-note warn";
-        note.textContent=`⚠️ 選擇的位置已有程式：${sp.summary}（確認時將詢問是否取代）`;
+        note.textContent=`選擇的位置已有程式：${sp.summary}`;
       }else{
         row.className="tpl-dl-item";
         note.className="tpl-dl-note";
@@ -2059,7 +2059,7 @@ function openTemplateDownloadModal(tplList,presetSlots){
     const stEl=$("#tplDlStatus");
     if(stEl){
       if(hasErr) stEl.textContent="請先修正組別重疊衝突後再下載。";
-      else if(overwrites.length) stEl.textContent=`有 ${overwrites.length} 個目標槽位原本已有程式，按下後會再確認是否取代。`;
+      else if(overwrites.length) stEl.textContent=`有 ${overwrites.length} 個目標槽位已有程式。`;
       else stEl.textContent="所有目標槽位皆為空白，可直接寫入電爐。";
     }
     $("#tplDlConfirm").disabled=!perm.ok||hasErr;
@@ -2086,7 +2086,7 @@ function openTemplateDownloadModal(tplList,presetSlots){
       const lines=res.overwrites.map(o=>`• ${o.tpl.title} → ${o.spanTxt}（原本：${o.existing}）`).join("\n");
       host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
         <h3>確定取代現有程式？</h3>
-        <p style="white-space:pre-line">以下選擇的目標位置原本已有程式，寫入後將會覆蓋並清除原有內容：\n${esc(lines)}</p>
+        <p style="white-space:pre-line">以下已有程式，是否覆蓋原有內容：\n${esc(lines)}</p>
         <div class="btns">
           <button type="button" class="btn" id="tplRepBack">返回調整</button>
           <button type="button" class="btn dg" id="tplRepGo">確定取代並寫入</button>
