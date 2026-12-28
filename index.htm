@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#1f4fa8" />
+<link rel="icon" type="image/png" href="LOGO.png" />
 <title>SUNRISE 電爐遠端控制台</title>
 <style>
   :root{
@@ -32,8 +33,8 @@
 
   /* ---------- 共用元件 ---------- */
   .brand{display:flex;align-items:center;gap:10px}
-  .brand-mark{width:34px;height:34px;border-radius:9px;background:var(--ac);display:grid;place-items:center;flex:none}
-  .brand-mark svg{width:20px;height:20px}
+  .brand-mark{width:36px;height:36px;border-radius:9px;background:transparent;display:grid;place-items:center;flex:none;overflow:hidden}
+  .brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
   .brand-name{font-weight:900;letter-spacing:.5px;font-size:20px;line-height:1}
   .brand-sub{font-size:12px;color:var(--mu);margin-top:3px;letter-spacing:.3px}
   .btn{height:48px;padding:0 20px;border-radius:12px;font-weight:800;border:1.5px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .08s,background .15s,border-color .15s}
@@ -82,7 +83,7 @@
   .gate-side{display:none;background:linear-gradient(160deg,#1f4fa8 0%,#142f66 100%);color:#fff;padding:48px 56px;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
   .gate-side::before{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;border:60px solid rgba(255,255,255,.06)}
   .gate-side::after{content:"";position:absolute;right:20px;bottom:20px;width:220px;height:220px;border-radius:50%;border:40px solid rgba(255,255,255,.05)}
-  .gate-side .brand-mark{background:#fff}
+  .gate-side .brand-mark{background:transparent;border:1px solid rgba(255,255,255,.28)}
   .gate-side .brand-sub{color:rgba(255,255,255,.7)}
   .gate-side h1{font-size:34px;line-height:1.25;font-weight:900;margin-bottom:14px;max-width:420px}
   .gate-side p{color:rgba(255,255,255,.78);max-width:400px;font-size:16px}
@@ -122,7 +123,7 @@
   .side{display:none}
   .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
   .top .brand-name{font-size:17px}
-  .top .brand-mark{width:30px;height:30px}
+  .top .brand-mark{width:30px;height:30px;border-radius:8px}
   .top-right{display:flex;align-items:center;gap:8px;min-width:0}
   .ctrl-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;font-size:12.5px;font-weight:800;white-space:nowrap;border:1px solid var(--line);background:var(--surface)}
   .ctrl-pill.ctrl{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
@@ -199,7 +200,8 @@
   .chart-legend span{display:inline-flex;align-items:center;gap:6px}
   .chart-legend i{width:18px;height:0;border-top:3px solid var(--ac);border-radius:2px}
   .chart-legend i.d{border-top:2.5px dashed var(--mu);opacity:.8}
-  #chart,.chart{width:100%;min-height:220px}
+  #chart,.chart{width:100%;min-height:160px}
+  .chart.rec-chart{min-height:110px}
   .ctrl-note{font-size:13px;color:var(--mu);margin-top:12px;display:flex;gap:8px;align-items:flex-start}
   .ctrl-actions{display:grid;gap:10px;margin-top:14px}
   .ctrl-actions.two{grid-template-columns:1fr 1fr}
@@ -344,8 +346,11 @@
   .two-col>*{min-width:0}
   .kv{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:18px}
   @media (min-width:480px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (min-width:640px){.kv.rec-kv{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}}
   .fact .v{overflow-wrap:anywhere}
   .kv .fact .v{font-size:20px}
+  .kv.rec-kv .fact{padding:10px 12px}
+  .kv.rec-kv .fact .v{font-size:17px}
   .rec-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
   .rec-tab{flex:none;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);text-align:left;min-width:165px}
   .rec-tab b{display:block;font-size:14px}
@@ -355,6 +360,22 @@
   .seg-table th{text-align:left;font-size:12.5px;color:var(--mu);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
   .seg-table td{padding:11px 10px;border-bottom:1px solid var(--line);font-weight:700}
   .seg-table tr:last-child td{border-bottom:none}
+  .dt-cell{line-height:1.25;white-space:nowrap}
+  .dt-cell span{display:block;font-size:12.5px}
+  .dt-cell small{display:block;font-size:11.5px;color:var(--mu);font-weight:600;margin-top:1px}
+  .audit-tbl .pill{height:22px;padding:0 8px;font-size:11.5px;white-space:nowrap}
+  .audit-src,.audit-act{overflow-wrap:anywhere}
+  @media (max-width:640px){
+    .audit-tbl{font-size:12.5px;table-layout:fixed}
+    .audit-tbl th,.audit-tbl td{padding:8px 4px}
+    .audit-tbl th:nth-child(1){width:74px}
+    .audit-tbl th:nth-child(2){width:44px}
+    .audit-tbl th:nth-child(3){width:64px}
+    .audit-tbl th:nth-child(5){width:46px}
+    .dt-cell span{font-size:11.5px}
+    .dt-cell small{font-size:11px}
+    .audit-tbl .pill{height:20px;padding:0 5px;font-size:10.5px}
+  }
   .bind{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line);gap:12px}
   .bind:first-of-type{border-top:none}
   .bind .l{display:flex;align-items:center;gap:12px;min-width:0}
@@ -393,7 +414,7 @@
 <section id="gate" hidden>
   <aside class="gate-side">
     <div class="brand">
-      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#1f4fa8" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+      <div class="brand-mark"><img src="LOGO.png" alt="SUNRISE"></div>
       <div><div class="brand-name">SUNRISE</div><div class="brand-sub">陽昇電熱 · 電爐遠端控制</div></div>
     </div>
     <div style="position:relative;z-index:1">
@@ -409,7 +430,7 @@
 
   <div class="gate-main">
     <div class="brand">
-      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+      <div class="brand-mark"><img src="LOGO.png" alt="SUNRISE"></div>
       <div><div class="brand-name">SUNRISE</div><div class="brand-sub">陽昇電熱 · 電爐遠端控制</div></div>
     </div>
     <h2>連線到您的電爐</h2>
@@ -444,7 +465,7 @@
   <aside class="side">
     <div>
       <div class="brand">
-        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+        <div class="brand-mark"><img src="LOGO.png" alt="SUNRISE"></div>
         <div><div class="brand-name">SUNRISE</div><div class="brand-sub">遠端控制台</div></div>
       </div>
       <nav class="nav" id="sideNav"></nav>
@@ -458,7 +479,7 @@
   <div>
     <header class="top">
       <div class="brand">
-        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 18c3-7 6-10 8-10s5 3 8 10"/><path d="M12 8V3M6 10 4 8M18 10l2-2"/></svg></div>
+        <div class="brand-mark"><img src="LOGO.png" alt="SUNRISE"></div>
         <div class="brand-name">SUNRISE</div>
       </div>
       <h1 class="page-title" id="pageTitle">總覽</h1>
@@ -533,13 +554,29 @@ const ST={
   liveTimer:0
 };
 
-/* ---------- HTTP API ---------- */
+/* ---------- 跨網域後端位址與 HTTP API ---------- */
+const API_BASE=(()=>{
+  const m=new URLSearchParams(location.search).get("api");
+  if(m) return m.replace(/\/+$/,"");
+  const h=location.hostname.toLowerCase();
+  if(location.protocol==="file:" || h==="cloud.sunhitemp.com" || h.endsWith(".github.io")) return "https://chat.sunhitemp.com";
+  return "";
+})();
+const apiUrl=p=>API_BASE?`${API_BASE}${p}`:p;
+const wsBase=()=>API_BASE?API_BASE.replace(/^http:/i,"ws:").replace(/^https:/i,"wss:"):`${location.protocol==="https:"?"wss:":"ws:"}//${location.host}`;
+let WEB_SID=localStorage.getItem("sr_sid")||"";
+
 async function api(path,opts={}){
   const hdrs=Object.assign({"X-Client-Id":CLIENT_ID},opts.headers||{});
+  if(WEB_SID) hdrs["X-Web-Session"]=WEB_SID;
   if(opts.body && !hdrs["Content-Type"]) hdrs["Content-Type"]="application/json";
-  const res=await fetch(path,Object.assign({credentials:"same-origin",cache:"no-store"},opts,{headers:hdrs}));
+  const res=await fetch(apiUrl(path),Object.assign({credentials:API_BASE?"include":"same-origin",cache:"no-store"},opts,{headers:hdrs}));
   let j={};
   try{ j=await res.json(); }catch{ j={ok:false,error:"伺服器回應格式錯誤"}; }
+  if(j && typeof j.sid==="string" && j.sid){
+    WEB_SID=j.sid;
+    localStorage.setItem("sr_sid",WEB_SID);
+  }
   if(!res.ok || !j.ok){
     const msg=j.error||("HTTP "+res.status);
     throw new Error(msg);
@@ -769,7 +806,8 @@ function plotSVG(planPts,actualPts,opts={}){
       <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="var(--ac)"/>
       <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="9" fill="var(--ac)" opacity=".22"/>`;
   }
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible">${grid}${planEl}${actEl}${labels}</svg>`;
+  const svgStyle=opts.maxH?`max-height:${opts.maxH}px;height:auto;`:"";
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" style="display:block;overflow:visible;${svgStyle}">${grid}${planEl}${actEl}${labels}</svg>`;
 }
 function plotMini(segs,lspl,uspl){
   const c=buildCurve(segs,Math.max(lspl||0,25)),W=240,H=76,P=6;
@@ -864,8 +902,8 @@ function connectWS(isReconnect=false){
   const devCode=d.deviceCode;
   closeWS();
   ST.wsDev=devCode;
-  const proto=location.protocol==="https:"?"wss:":"ws:";
-  const url=`${proto}//${location.host}/api/web/ws?deviceCode=${encodeURIComponent(devCode)}&clientId=${encodeURIComponent(CLIENT_ID)}&reconnect=${isReconnect?1:0}`;
+  const sidQ=WEB_SID?`&sid=${encodeURIComponent(WEB_SID)}`:"";
+  const url=`${wsBase()}/api/web/ws?deviceCode=${encodeURIComponent(devCode)}&clientId=${encodeURIComponent(CLIENT_ID)}&reconnect=${isReconnect?1:0}${sidQ}`;
   let ws;
   try{ ws=new WebSocket(url); }catch{ return; }
   ST.ws=ws;
@@ -2154,6 +2192,9 @@ function vRecords(){
     rowsHtml=`<tr><td colspan="4" style="color:var(--mu)">此筆紀錄未包含分段明細</td></tr>`;
   }
 
+  const isWideRec=window.innerWidth>=760;
+  const recChartHtml=plotSVG(planCurve?planCurve.pts:[],actPts,{w:isWideRec?820:540,h:isWideRec?175:185,maxH:205});
+
   $("#view").innerHTML=`
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
       <div class="lbl">近期歷史紀錄（共 ${recs.length} 筆，最多保存 20 筆）</div>
@@ -2161,18 +2202,18 @@ function vRecords(){
     </div>
     <div class="rec-tabs">${tabsHtml}</div>
     <section class="card">
-      <div class="card-hd"><h2>${esc(rec.ptnCode||"")} ${esc(rec.ptnName||"")}</h2><span class="pill ok">完成時間 ${esc(rec.finishedStr)}</span></div>
-      <div class="kv">
+      <div class="card-hd" style="margin-bottom:10px"><h2>${esc(rec.ptnCode||"")} ${esc(rec.ptnName||"")}</h2><span class="pill ok">完成時間 ${esc(rec.finishedStr)}</span></div>
+      <div class="kv rec-kv">
         <div class="fact"><div class="k">使用程式</div><div class="v">${esc(rec.ptnCode||"--")}</div></div>
         <div class="fact"><div class="k">最高實測溫度</div><div class="v num">${rec.peakTemp}${u}</div></div>
         <div class="fact"><div class="k">總燒成耗時</div><div class="v num">${esc(rec.totalStr||fmtSecHM(rec.totalSec||0))}</div></div>
         <div class="fact"><div class="k">取樣點數</div><div class="v num">${actPts.length} 點</div></div>
       </div>
-      <div class="card-hd"><h2>溫度曲線紀錄</h2>
+      <div class="card-hd" style="margin-bottom:8px"><h2>溫度曲線紀錄</h2>
         <div class="chart-legend"><span><i></i>實測曲線</span>${planCurve?'<span><i class="d"></i>當時規劃</span>':""}</div>
       </div>
-      <div class="chart">${plotSVG(planCurve?planCurve.pts:[],actPts)}</div>
-      <div style="margin-top:18px"><h2 style="font-size:15px;margin-bottom:8px">${planSegs.length?"當時程式分段結構":"關鍵曲線節點"}</h2>
+      <div class="chart rec-chart">${recChartHtml}</div>
+      <div style="margin-top:14px"><h2 style="font-size:15px;margin-bottom:8px">${planSegs.length?"當時程式分段結構":"關鍵曲線節點"}</h2>
         <table class="seg-table"><thead><tr><th>階段</th><th>目標</th><th>設定時間</th><th>備註</th></tr></thead><tbody>${rowsHtml}</tbody></table>
       </div>
     </section>`;
@@ -2191,15 +2232,19 @@ function vDevice(){
   const u=unitStr(d),permMgr=canManageServer(d);
   const logs=ST.rlogsByDev[d.deviceCode]||[];
   const logsHtml=logs.length
-    ?`<div style="overflow-x:auto"><table class="seg-table">
+    ?`<div style="overflow-x:auto"><table class="seg-table audit-tbl">
         <thead><tr><th>時間</th><th>來源</th><th>操作人</th><th>操作內容</th><th>狀態</th></tr></thead>
-        <tbody>${logs.map(l=>`<tr>
-          <td class="num lbl" style="white-space:nowrap">${esc(l.timeStr)}</td>
-          <td><span class="pill ${l.isRemote?"hold":"run"}" style="height:22px;padding:0 8px;font-size:11.5px">${l.isRemote?"遠端":"本地"}</span></td>
-          <td class="mono">${esc(l.src)}</td>
-          <td>${esc(l.action)}</td>
-          <td><span class="pill ${l.ok?"ok":"err"}" style="height:22px;padding:0 8px;font-size:11.5px">${l.ok?"成功":"失敗"}</span></td>
-        </tr>`).join("")}</tbody>
+        <tbody>${logs.map(l=>{
+          const pts=String(l.timeStr||"").trim().split(/\s+/);
+          const dPart=pts[0]||"--",tPart=pts.slice(1).join(" ");
+          return `<tr>
+            <td class="num lbl dt-cell"><span>${esc(dPart)}</span>${tPart?`<small>${esc(tPart)}</small>`:""}</td>
+            <td><span class="pill ${l.isRemote?"hold":"run"}">${l.isRemote?"遠端":"本地"}</span></td>
+            <td class="mono audit-src">${esc(l.src)}</td>
+            <td class="audit-act">${esc(l.action)}</td>
+            <td><span class="pill ${l.ok?"ok":"err"}">${l.ok?"成功":"失敗"}</span></td>
+          </tr>`;
+        }).join("")}</tbody>
       </table></div>`
     :`<div class="empty-note" style="padding:20px 10px">尚無執行操作紀錄</div>`;
 
