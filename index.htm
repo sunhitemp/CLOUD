@@ -238,6 +238,37 @@
   .echip:hover{border-color:var(--ac);color:var(--ac);background:var(--ac-soft)}
   .p-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
   .p-bar .t{font-size:14px;color:var(--mu)}
+  .p-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+
+  /* ---------- 範例程式庫 ---------- */
+  .tpl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .tpl-cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .cat-chip{height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:800;color:var(--mu);transition:.15s}
+  .cat-chip:hover{border-color:var(--ac);color:var(--ac)}
+  .cat-chip.on{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
+  .tpl-card{display:flex;flex-direction:column;gap:10px;padding:16px;min-width:0;transition:border-color .15s,box-shadow .15s}
+  .tpl-card:hover{border-color:color-mix(in srgb,var(--ac) 45%,var(--line))}
+  .tpl-card.picked{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent),var(--shadow)}
+  .tpl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .tpl-chk{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13.5px;font-weight:800;color:var(--ink);user-select:none}
+  .tpl-chk input{width:19px;height:19px;accent-color:var(--ac);cursor:pointer}
+  .tpl-title{font-size:17px;font-weight:900;line-height:1.3}
+  .tpl-name-tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--ac);background:var(--ac-soft);padding:2px 8px;border-radius:7px;width:fit-content}
+  .tpl-desc{font-size:13.5px;color:var(--mu);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:58px}
+  .tpl-acts{display:grid;grid-template-columns:1fr 1.35fr;gap:8px;margin-top:auto}
+  .tpl-acts .btn{height:42px;padding:0 10px}
+  .tpl-foot{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom));z-index:15;margin:16px -16px 0;padding:12px 16px;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(14,26,47,.08);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  @media (min-width:760px){.tpl-foot{bottom:0;margin:20px 0 0;border:1px solid var(--line);border-radius:16px}}
+  .tpl-tip-box{padding:11px 13px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);font-size:13.5px;line-height:1.5;margin-bottom:12px}
+  .tpl-tip-box b{display:block;font-size:12.5px;color:var(--ac);margin-bottom:3px}
+  .tpl-dl-list{display:grid;gap:10px;margin:12px 0;max-height:46vh;overflow-y:auto;padding-right:2px}
+  .tpl-dl-item{padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);display:grid;gap:8px}
+  .tpl-dl-item.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn-soft) 50%,var(--surface2))}
+  .tpl-dl-item.err{border-color:color-mix(in srgb,var(--dg) 60%,var(--line));background:color-mix(in srgb,var(--dg-soft) 60%,var(--surface2))}
+  .tpl-dl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .tpl-dl-note{font-size:12.5px;font-weight:700;color:var(--mu)}
+  .tpl-dl-note.warn{color:var(--warn)}
+  .tpl-dl-note.err{color:var(--dg)}
 
   /* ---------- 程式編輯 ---------- */
   .ed{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prev" "segs" "bar"}
@@ -400,7 +431,7 @@
   .sheet p{color:var(--mu);margin-bottom:16px}
   .sheet .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .sheet .btns .btn{height:50px}
-  @media (min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}}
+  @media (min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}.sheet.wide{max-width:680px}}
   #toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:24px;font-weight:700;font-size:14.5px;z-index:90;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px);text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   @media (min-width:760px){#toast{bottom:32px}}
@@ -547,6 +578,8 @@ const ST={
   rlogsByDev:{},
   selRecIdx:0,
   ovPickPtn:1,
+  tplCat:"all",
+  tplPicked:new Set(),
   liveWatch:localStorage.getItem("sr_live_watch")!=="0",
   ctrl:{isController:true,viewerCount:1,controllerIp:"",controllerSince:"",initialized:false},
   ed:null,
@@ -1194,7 +1227,7 @@ async function switchDevice(devCode){
   toast(`已切換至 ${d?.deviceName||devCode}`);
 }
 function go(r){
-  const ok=["overview","programs","schedule","records","device","editor"].includes(r);
+  const ok=["overview","programs","schedule","records","device","editor","templates"].includes(r);
   if(ST.route==="editor"&&r!=="editor"&&ST.ed?.dirty){
     ask("尚未儲存程式變更","要放棄對程式編輯的修改嗎？",[
       {t:"繼續編輯",cls:"",fn(){}},
@@ -1205,19 +1238,20 @@ function go(r){
   ST.route=ok?r:"overview";
   document.body.classList.toggle("editing",ST.route==="editor");
   if(ST.route!=="editor") location.hash=ST.route;
-  const active=ST.route==="editor"?"programs":ST.route;
+  const active=(ST.route==="editor"||ST.route==="templates")?"programs":ST.route;
   document.querySelectorAll("[data-to]").forEach(b=>b.setAttribute("aria-current",b.dataset.to===active?"page":"false"));
   const nav=NAV.find(n=>n.id===active);
-  $("#pageTitle").textContent=ST.route==="editor"?`編輯 ${ST.ed?`P${pad(ST.ed.ptn)}`:""}`:(nav?nav.t:"");
+  $("#pageTitle").textContent=ST.route==="editor"?`編輯 ${ST.ed?`P${pad(ST.ed.ptn)}`:""}`:ST.route==="templates"?"範例程式庫":(nav?nav.t:"");
   if(ST.route==="records") loadRecords(ST.curDevCode,true);
   if(ST.route==="device") loadRemoteLogs(ST.curDevCode);
-  if(ST.route==="programs" && !ST.progDataByDev[ST.curDevCode]) loadPrograms(ST.curDevCode,false).then(render);
+  if((ST.route==="programs"||ST.route==="templates") && !ST.progDataByDev[ST.curDevCode]) loadPrograms(ST.curDevCode,false).then(render);
   render();
 }
 function render(){
   updateHeader();
   if(ST.route==="overview") vOverview();
   else if(ST.route==="programs") vPrograms();
+  else if(ST.route==="templates") vTemplates();
   else if(ST.route==="editor") vEditor();
   else if(ST.route==="schedule") vSchedule();
   else if(ST.route==="records") vRecords();
@@ -1553,7 +1587,10 @@ function vPrograms(){
   $("#view").innerHTML=`
     <div class="p-bar">
       <div class="t">範圍 <b>${pb.lspl}~${pb.uspl}${u}</b> · 單組 8 段</div>
-      <button class="btn sm" id="bRefProgs">↻ 從電爐重新讀取</button>
+      <div class="p-acts">
+        <button class="btn sm pri" id="bTplLib">範例</button>
+        <button class="btn sm" id="bRefProgs">↻ 從電爐重新讀取</button>
+      </div>
     </div>
     <div class="grid-p">
       ${cardsHtml}
@@ -1564,6 +1601,7 @@ function vPrograms(){
     </div>
     ${emptyHtml}`;
 
+  $("#bTplLib").onclick=()=>go("templates");
   $("#bRefProgs").onclick=async()=>{
     toast("正在向控制器同步程式…");
     await loadPrograms(d.deviceCode,true);
@@ -1595,6 +1633,510 @@ function vPrograms(){
       }}
     ]);
   });
+}
+
+/* ---------- 2.2 溫控範例程式庫 ---------- */
+const TEMPLATE_CATS=[
+  {id:"all",label:"全部"},
+  {id:"ceramic",label:"陶瓷燒成"},
+  {id:"glass",label:"玻璃窯燒"},
+  {id:"metal",label:"脫蠟與熱處理"},
+  {id:"dry",label:"乾燥與實驗"}
+];
+const FIRING_TEMPLATES=[
+  {
+    id:"tpl_bisque_c04",cat:"ceramic",catLabel:"陶瓷燒成",
+    title:"標準慢速素燒 (Cone 04 · 1060℃)",
+    word:"素燒",suffix:"Cone04",
+    desc:"通用陶土素燒曲線。低溫烘乾除水後於 573℃ 石英轉移點放慢升溫防開裂，燒後保有適中吸水率利於上釉。",
+    tips:"90℃ 前建議微開氣孔排濕；厚胎或剛陰乾作品可加長第 1～2 段烘乾持溫時間。",
+    segs:[[120,210],[120,30],[535,345],[595,105],[925,320],[1060,230]]
+  },
+  {
+    id:"tpl_bisque_c06",cat:"ceramic",catLabel:"陶瓷燒成",
+    title:"低溫多孔素燒 (Cone 06 · 1000℃)",
+    word:"素燒",suffix:"Cone06",
+    desc:"較溫和的 Cone 06 素燒，坯體孔隙度高、吸釉力強，適合厚釉、樂燒前素燒或低溫紅／白陶坯體。",
+    tips:"通過 600℃ 後可蓋緊氣孔塞；燒成結束請自然冷卻至 100℃ 以下再開啟爐門。",
+    segs:[[120,130],[540,330],[600,100],[900,245],[1000,145]]
+  },
+  {
+    id:"tpl_glaze_c6_slow",cat:"ceramic",catLabel:"陶瓷燒成",
+    title:"中溫釉燒緩冷曲線 (Cone 6 · 1222℃)",
+    word:"釉燒",suffix:"Cone6",
+    desc:"Cone 6 氧化釉燒搭配消泡持溫與 1150→700℃ 控制緩冷，可撫平針孔並促進霧面／窯變釉晶體發色。",
+    tips:"若只需一般亮光透明釉不需緩冷，下載後可在編輯器刪除第 5～6 段改為自然冷卻。",
+    segs:[[150,50],[1000,250],[1222,150],[1222,15],[1150,20],[700,625]]
+  },
+  {
+    id:"tpl_glaze_c10_cryst",cat:"ceramic",catLabel:"陶瓷燒成",
+    title:"鋅結晶釉成長曲線 (Cone 9~10 · 1280℃)",
+    word:"高溫瓷燒",suffix:"Cryst",
+    desc:"快速升至 1280℃ 徹底熔融清泡後，急降至 1085℃ 長時間持溫成長硅酸鋅結晶，再降至 900℃ 定型。",
+    tips:"結晶釉流動性極強，作品底部務必使用承接盤並塗抹氧化鋁粉防沾黏棚板。",
+    segs:[[200,110],[600,135],[1280,145],[1280,20],[1085,30],[1085,330],[900,30]]
+  },
+  {
+    id:"tpl_overglaze_c018",cat:"ceramic",catLabel:"陶瓷燒成",
+    title:"描金／釉上彩三燒 (Cone 018 · 725℃)",
+    word:"氧化燒成",suffix:"Gold725",
+    desc:"高溫瓷釉表面金水、珠光釉或水轉印貼花專用低溫三燒曲線，慢速排盡有機溶劑後於 725℃ 亮光定著。",
+    tips:"540℃ 前務必開啟氣孔充分排氣以免起泡發霧；入窯前建議用酒精擦拭釉面油漬。",
+    segs:[[85,30],[85,30],[540,500],[725,125],[725,15]]
+  },
+  {
+    id:"tpl_glass_fuse",cat:"glass",catLabel:"玻璃窯燒",
+    title:"玻璃全熔融合退火 (6mm · 800℃)",
+    word:"熱熔退火",suffix:"Fuse800",
+    desc:"兩層 3mm 玻璃全熔融合曲線，含 620℃ 排氣泡持溫、800℃ 圓潤融合，以及 495℃ 應力退火與應變點慢冷（跨 2 組 10 段）。",
+    tips:"請使用相同膨脹係數（如 COE 90 或 96）玻璃；厚件請放慢升溫並拉長 495℃ 退火持溫。",
+    segs:[[540,250],[540,20],[620,25],[620,15],[800,25],[800,12],[495,25],[495,50],[370,150],[100,150]]
+  },
+  {
+    id:"tpl_glass_slump",cat:"glass",catLabel:"玻璃窯燒",
+    title:"玻璃熱彎垂模成型 (650℃)",
+    word:"熱熔退火",suffix:"Slump650",
+    desc:"將已預熔平板玻璃依重力貼合模具彎折成碗盤器皿造型，峰值 650℃ 避免黏模，並內含完整應力退火段。",
+    tips:"深淺模具所需溫度約在 620~675℃ 間，初次試模建議從窺視孔觀察彎度微調第 3 段。",
+    segs:[[540,300],[540,15],[650,45],[650,10],[495,25],[495,45],[370,140]]
+  },
+  {
+    id:"tpl_glass_anneal",cat:"glass",catLabel:"玻璃窯燒",
+    title:"玻璃純應力退火曲線 (495℃)",
+    word:"退火",suffix:"Glass495",
+    desc:"吹製、燈工或二次切割加工後的純退火程序，均熱釋放玻璃內部殘餘應力，避免冷卻後自發性破裂。",
+    tips:"COE 90 建議約 482℃、COE 96 約 510℃、高硼矽玻璃可上調至 560℃。",
+    segs:[[495,300],[495,100],[370,200],[200,110],[50,100]]
+  },
+  {
+    id:"tpl_burnout_wax",cat:"metal",catLabel:"脫蠟與熱處理",
+    title:"精密鑄造石膏模脫蠟 (730℃)",
+    word:"燒結",suffix:"Burn730",
+    desc:"銀飾與金工失蠟鑄造專用石膏模烘烤脫蠟，分階除水、370℃ 燒清蠟／樹酯、730℃ 完全碳化後穩溫降回 540℃ 待澆鑄。",
+    tips:"160～370℃ 排蠟階段煙氣較重請加強抽風；最終澆鑄模溫請依貴金屬與鑄件大小微調。",
+    segs:[[160,45],[160,130],[370,110],[370,130],[730,130],[730,230],[540,100],[540,100]]
+  },
+  {
+    id:"tpl_metal_anneal",cat:"metal",catLabel:"脫蠟與熱處理",
+    title:"銅銀金屬退火軟化 (600℃)",
+    word:"退火",suffix:"Metal600",
+    desc:"消除 925 純銀、紅銅與黃銅經鍛打壓延後的加工硬化應力，600℃ 持溫 20 分鐘恢復延展性。",
+    tips:"鋁合金退火需降至 340~410℃；高碳鋼防氧化建議搭配保護氣氛或防氧化塗料。",
+    segs:[[300,30],[600,45],[600,20],[150,130]]
+  },
+  {
+    id:"tpl_sinter_c9",cat:"metal",catLabel:"脫蠟與熱處理",
+    title:"高溫陶瓷脫脂燒結曲線 (1250℃)",
+    word:"燒結曲線",suffix:"Cer1250",
+    desc:"適用瓷坯、氧化鋁預燒與 3D 成型坯件之排膠脫脂（380℃）接續 1250℃ 緻密燒結與控制冷卻曲線。",
+    tips:"若使用牙科高純氧化鋯燒結需達 1450~1530℃ 高溫爐型；下載後可依材質規格調整持溫。",
+    segs:[[380,150],[380,45],[900,150],[1250,145],[1250,130],[800,115]]
+  },
+  {
+    id:"tpl_dry_preheat",cat:"dry",catLabel:"乾燥與實驗",
+    title:"坯體低溫烘乾除濕 (120℃)",
+    word:"乾燥",suffix:"Dry120",
+    desc:"潮濕陶坯、耐火模具或零件進高溫燒製前之安全烘乾程式，先 80℃ 緩烘再於 120℃ 持溫 2 小時排盡殘餘水氣。",
+    tips:"濕度較高時請維持氣孔全開或門縫微開，防止水蒸氣急速膨脹撐裂坯體。",
+    segs:[[80,45],[80,45],[120,30],[120,200]]
+  },
+  {
+    id:"tpl_step_test",cat:"dry",catLabel:"乾燥與實驗",
+    title:"多階恆溫校準測試 (300/600/900℃)",
+    word:"測試",suffix:"Step900",
+    desc:"新設備驗收、熱電偶精度比對與多溫區控溫穩定度驗證曲線，於 300℃、600℃、900℃ 各持溫 30 分鐘。",
+    tips:"測試時可搭配紀錄頁實測曲線與加熱輸出比例，評估爐體升溫速度與保溫性能。",
+    segs:[[300,45],[300,30],[600,50],[600,30],[900,100],[900,30]]
+  }
+];
+function templateToProg(tpl,pb){
+  const lo=pb?pb.lspl:0,hi=pb?pb.uspl:1280,isF=pb&&pb.unit===1;
+  let clamped=false;
+  const segs=tpl.segs.map(([svC,tm])=>{
+    const conv=isF?Math.round(svC*9/5+32):svC;
+    const sv=Math.max(lo,Math.min(hi,conv));
+    if(sv!==conv) clamped=true;
+    return {sv,tm:Math.max(0,Number(tm)|0),out:1000};
+  });
+  const baseStart=Math.max(lo,isF?77:25);
+  const c=buildCurve(segs,baseStart);
+  const gn=Math.max(1,Math.ceil(segs.length/8));
+  const cleanName=clipUtf8Bytes(composeProgramName(tpl.word,tpl.suffix),31)||tpl.suffix;
+  return {segs,curve:c,groupsNeeded:gn,cleanName,clamped};
+}
+function describeSlotSpan(groups,startPtn,gn){
+  const items=[];
+  for(let k=0;k<gn;k++){
+    const p=startPtn+k;
+    if(p<1||p>18) return {occupied:true,outOfRange:true,summary:"超出 P18 範圍",items:["超出 P18"]};
+    const cons=getConsumedBy(groups,p);
+    const g=groups[p-1];
+    if(cons>0){
+      const mNm=groups[cons-1].nm||`P${pad(cons)}`;
+      items.push(`P${pad(p)}（被 P${pad(cons)} 串接：${mNm}）`);
+    }else if(g&&g.segs.length>0){
+      items.push(`P${pad(p)}（已有：${g.nm} · ${g.segs.length}段）`);
+    }
+  }
+  return {occupied:items.length>0,outOfRange:false,summary:items.join("、"),items};
+}
+function assignDefaultSlots(tplList,pb){
+  const groups=pb.groups;
+  const used=new Set();
+  const isSpanFree=(start,gn,allowOccupied)=>{
+    if(start<1||start+gn-1>18) return false;
+    for(let k=0;k<gn;k++){
+      const p=start+k;
+      if(used.has(p)) return false;
+      if(!allowOccupied){
+        if(getConsumedBy(groups,p)>0||(groups[p-1]&&groups[p-1].segs.length>0)) return false;
+      }
+    }
+    return true;
+  };
+  return tplList.map(tpl=>{
+    const tp=templateToProg(tpl,pb),gn=tp.groupsNeeded;
+    let pick=0;
+    for(let p=1;p<=19-gn;p++){ if(isSpanFree(p,gn,false)){ pick=p; break; } }
+    if(!pick){
+      for(let p=1;p<=19-gn;p++){ if(isSpanFree(p,gn,true)){ pick=p; break; } }
+    }
+    if(!pick) pick=1;
+    for(let k=0;k<gn;k++) used.add(pick+k);
+    return pick;
+  });
+}
+function vTemplates(){
+  const d=getDev();
+  if(!d){ go("overview"); return; }
+  const pb=getProgBundle(d.deviceCode),u=pb.unit===1?"℉":"℃";
+  const perm=canRemoteOperate(d);
+  const catsHtml=TEMPLATE_CATS.map(c=>{
+    const cnt=c.id==="all"?FIRING_TEMPLATES.length:FIRING_TEMPLATES.filter(t=>t.cat===c.id).length;
+    return `<button type="button" class="cat-chip ${ST.tplCat===c.id?"on":""}" data-cat="${c.id}">${esc(c.label)} (${cnt})</button>`;
+  }).join("");
+  const shown=ST.tplCat==="all"?FIRING_TEMPLATES:FIRING_TEMPLATES.filter(t=>t.cat===ST.tplCat);
+  const cardsHtml=shown.map(tpl=>{
+    const tp=templateToProg(tpl,pb);
+    const picked=ST.tplPicked.has(tpl.id);
+    const grpPill=tp.groupsNeeded>1?`<span class="pill ok">${tpl.segs.length} 段 · 需 ${tp.groupsNeeded} 組</span>`:`<span class="pill">${tpl.segs.length} 段 · 1 組</span>`;
+    return `<article class="card tpl-card ${picked?"picked":""}" data-tpl-card="${esc(tpl.id)}">
+      <div class="tpl-hd">
+        <label class="tpl-chk">
+          <input type="checkbox" data-tpl-chk="${esc(tpl.id)}" ${picked?"checked":""}/>
+          <span>勾選</span>
+        </label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill">${esc(tpl.catLabel)}</span>
+          ${grpPill}
+        </div>
+      </div>
+      <div>
+        <div class="tpl-title">${esc(tpl.title)}</div>
+        <div class="tpl-name-tag" style="margin-top:6px">寫入名稱：${esc(tp.cleanName)}</div>
+      </div>
+      <div class="tpl-desc">${esc(tpl.desc)}</div>
+      <div class="mini">${plotMini(tp.segs,pb.lspl,pb.uspl)}</div>
+      <div class="meta">
+        <span>峰值 <b>${tp.curve.maxT}${u}</b>${tp.clamped?` <small style="color:var(--warn)">(已限幅)</small>`:""}</span>
+        <span class="num">${esc(fmtHM(tp.curve.totalMin))}</span>
+      </div>
+      <div class="tpl-acts">
+        <button type="button" class="btn sm" data-tpl-prev="${esc(tpl.id)}">預覽</button>
+        <button type="button" class="btn sm pri" data-tpl-dl="${esc(tpl.id)}" ${perm.ok?"":"disabled"}>下載到程式</button>
+      </div>
+    </article>`;
+  }).join("");
+
+  const allShownPicked=shown.length>0 && shown.every(t=>ST.tplPicked.has(t.id));
+  const pickedCount=ST.tplPicked.size;
+
+  $("#view").innerHTML=`
+    <div class="tpl-top">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn sm" id="tplBack">← 返回程式列表</button>
+        <span class="lbl">電爐範圍 <b>${pb.lspl}~${pb.uspl}${u}</b> · 點「預覽」可看完整分段與溫度曲線</span>
+      </div>
+      <button type="button" class="btn sm" id="tplToggleAll">${allShownPicked?"取消本類勾選":"全選本類"}</button>
+    </div>
+    <div class="tpl-cats">${catsHtml}</div>
+    <div class="grid-p">${cardsHtml}</div>
+    <div class="tpl-foot" id="tplFoot" ${pickedCount?"":"hidden"}>
+      <div style="font-weight:800">已勾選 <span class="num" id="tplPickCnt">${pickedCount}</span> 個溫控範例</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn sm" id="tplClearPick">清除勾選</button>
+        <button type="button" class="btn sm pri" id="tplBatchDl" ${perm.ok?"":"disabled"}>下載已勾選到程式</button>
+      </div>
+    </div>`;
+
+  const syncBatchFooter=()=>{
+    const cnt=ST.tplPicked.size;
+    const foot=$("#tplFoot"),cntEl=$("#tplPickCnt"),tog=$("#tplToggleAll");
+    if(foot) foot.hidden=cnt===0;
+    if(cntEl) cntEl.textContent=String(cnt);
+    if(tog) tog.textContent=(shown.length>0&&shown.every(t=>ST.tplPicked.has(t.id)))?"取消本類勾選":"全選本類";
+  };
+
+  $("#tplBack").onclick=()=>go("programs");
+  $("#view").querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{ ST.tplCat=b.dataset.cat; vTemplates(); });
+  $("#tplToggleAll").onclick=()=>{
+    const allOn=shown.length>0 && shown.every(t=>ST.tplPicked.has(t.id));
+    shown.forEach(t=>allOn?ST.tplPicked.delete(t.id):ST.tplPicked.add(t.id));
+    vTemplates();
+  };
+  $("#view").querySelectorAll("[data-tpl-chk]").forEach(cb=>{
+    cb.onchange=()=>{
+      const id=cb.dataset.tplChk;
+      if(cb.checked) ST.tplPicked.add(id); else ST.tplPicked.delete(id);
+      const card=$(`[data-tpl-card="${id}"]`);
+      if(card) card.classList.toggle("picked",cb.checked);
+      syncBatchFooter();
+    };
+  });
+  $("#view").querySelectorAll("[data-tpl-prev]").forEach(b=>{
+    b.onclick=()=>{
+      const tpl=FIRING_TEMPLATES.find(x=>x.id===b.dataset.tplPrev);
+      if(tpl) openTemplatePreviewModal(tpl);
+    };
+  });
+  $("#view").querySelectorAll("[data-tpl-dl]").forEach(b=>{
+    b.onclick=()=>{
+      const tpl=FIRING_TEMPLATES.find(x=>x.id===b.dataset.tplDl);
+      if(tpl) openTemplateDownloadModal([tpl]);
+    };
+  });
+  $("#tplClearPick").onclick=()=>{ ST.tplPicked.clear(); vTemplates(); };
+  $("#tplBatchDl").onclick=()=>{
+    const list=FIRING_TEMPLATES.filter(t=>ST.tplPicked.has(t.id));
+    if(list.length) openTemplateDownloadModal(list);
+  };
+}
+function openTemplatePreviewModal(tpl){
+  const d=getDev();
+  if(!d) return;
+  const pb=getProgBundle(d.deviceCode),u=pb.unit===1?"℉":"℃",perm=canRemoteOperate(d);
+  const tp=templateToProg(tpl,pb);
+  const baseT=Math.max(pb.lspl,pb.unit===1?77:25);
+  const rowsHtml=tp.segs.map((s,idx)=>{
+    const prevT=idx===0?baseT:tp.segs[idx-1].sv;
+    const kd=segKind(s,prevT);
+    return `<tr>
+      <td class="num">第 ${idx+1} 段</td>
+      <td class="num">${s.sv} ${u}</td>
+      <td class="num">${esc(fmtTM(s.tm))}</td>
+      <td><span class="kind ${kd.cls}">${esc(kd.k)}</span> <span class="lbl">${esc(kd.rate)}</span></td>
+    </tr>`;
+  }).join("");
+
+  const host=$("#modalHost");
+  host.innerHTML=`<div class="scrim"><div class="sheet wide" role="dialog" aria-modal="true">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px">
+      <div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="pill">${esc(tpl.catLabel)}</span>
+          <span class="pill ok">${tp.segs.length} 段 · 需 ${tp.groupsNeeded} 組</span>
+          <span class="pill">寫入名稱：${esc(tp.cleanName)}</span>
+        </div>
+        <h3>${esc(tpl.title)}</h3>
+      </div>
+    </div>
+    <p style="margin-bottom:12px">${esc(tpl.desc)}</p>
+    <div class="tpl-tip-box">
+      <b>使用與窯爐操作提醒</b>
+      <div>${esc(tpl.tips)}</div>
+      ${tp.clamped?`<div style="color:var(--warn);font-weight:800;margin-top:4px">⚠ 本電爐上限為 ${pb.uspl}${u}，預覽與下載溫度已自動限制在電爐範圍內。</div>`:""}
+    </div>
+    <div class="chart" style="margin-bottom:10px">${plotSVG(tp.curve.pts,[],{w:600,h:210,maxH:220})}</div>
+    <div class="ed-stats" style="margin-bottom:12px">
+      <div class="fact"><div class="k">總段數</div><div class="v num">${tp.segs.length} 段</div></div>
+      <div class="fact"><div class="k">最高設定</div><div class="v num">${tp.curve.maxT}${u}</div></div>
+      <div class="fact"><div class="k">總計時長</div><div class="v num">${esc(fmtHM(tp.curve.totalMin))}</div></div>
+    </div>
+    <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px">
+      <table class="seg-table">
+        <thead><tr><th>段數</th><th>目標溫度</th><th>階段時間</th><th>狀態／速率</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="btns">
+      <button type="button" class="btn" id="tplPrevClose">關閉</button>
+      <button type="button" class="btn pri" id="tplPrevDl" ${perm.ok?"":"disabled"}>下載到我的程式</button>
+    </div>
+  </div></div>`;
+  $("#tplPrevClose").onclick=()=>host.innerHTML="";
+  $("#tplPrevDl").onclick=()=>{ host.innerHTML=""; openTemplateDownloadModal([tpl]); };
+  host.querySelector(".scrim").onclick=e=>{ if(e.target===e.currentTarget) host.innerHTML=""; };
+}
+function openTemplateDownloadModal(tplList,presetSlots){
+  const d=getDev();
+  if(!d || !tplList.length) return;
+  const pb=getProgBundle(d.deviceCode),groups=pb.groups,u=pb.unit===1?"℉":"℃",perm=canRemoteOperate(d);
+  const picks=Array.isArray(presetSlots)&&presetSlots.length===tplList.length?presetSlots.slice():assignDefaultSlots(tplList,pb);
+  const itemsData=tplList.map(tpl=>({tpl,tp:templateToProg(tpl,pb)}));
+
+  const renderSlotOptions=(gn,curPtn)=>{
+    let out="";
+    for(let p=1;p<=19-gn;p++){
+      const sp=describeSlotSpan(groups,p,gn);
+      const spanTxt=gn>1?`P${pad(p)}~P${pad(p+gn-1)}`:`P${pad(p)}`;
+      const tag=sp.occupied?`已有程式（${sp.items.map(x=>x.replace(/^P\d+（|）$/g,"")).join("; ")}）`:"空白";
+      out+=`<option value="${p}" ${p===curPtn?"selected":""}>${esc(spanTxt)} — ${esc(tag)}</option>`;
+    }
+    return out;
+  };
+
+  const rowsHtml=itemsData.map((it,idx)=>{
+    const gn=it.tp.groupsNeeded;
+    return `<div class="tpl-dl-item" data-dl-row="${idx}">
+      <div class="tpl-dl-top">
+        <div style="min-width:0">
+          <div style="font-weight:900;font-size:15px">${esc(it.tpl.title)}</div>
+          <div class="lbl">${it.tp.segs.length} 段（需 ${gn} 組）· 寫入名稱 <b>${esc(it.tp.cleanName)}</b> · 峰值 ${it.tp.curve.maxT}${u}</div>
+        </div>
+      </div>
+      <label style="display:grid;gap:5px;font-size:12.5px;color:var(--mu);font-weight:700">
+        <span>選擇寫入位置</span>
+        <select class="sel" data-dl-slot="${idx}">${renderSlotOptions(gn,picks[idx])}</select>
+      </label>
+      <div class="tpl-dl-note" data-dl-note="${idx}"></div>
+    </div>`;
+  }).join("");
+
+  const host=$("#modalHost");
+  host.innerHTML=`<div class="scrim"><div class="sheet wide" role="dialog" aria-modal="true">
+    <h3>下載範例到電爐程式</h3>
+    <p>請選擇要存入的電爐程式編號（P01~P18）。若選擇的位置原本已有程式，確認時會先詢問是否取代。</p>
+    ${!perm.ok?`<div class="banner err" style="margin-bottom:10px">${ICON.warn}<div>${esc(perm.reason)}</div></div>`:""}
+    <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+      <button type="button" class="btn sm" id="tplAutoSlots">自動配對空白組別</button>
+    </div>
+    <div class="tpl-dl-list">${rowsHtml}</div>
+    <div id="tplDlStatus" class="lbl" style="min-height:20px"></div>
+    <div class="btns">
+      <button type="button" class="btn" id="tplDlCancel">取消</button>
+      <button type="button" class="btn pri" id="tplDlConfirm" ${perm.ok?"":"disabled"}>確定下載 (${tplList.length})</button>
+    </div>
+  </div></div>`;
+
+  const evaluate=()=>{
+    const slotOwner=new Map();
+    const overlaps=new Set();
+    const curPicks=[];
+    itemsData.forEach((it,idx)=>{
+      const sel=host.querySelector(`[data-dl-slot="${idx}"]`);
+      const p=Number(sel?sel.value:1);
+      curPicks.push(p);
+      for(let k=0;k<it.tp.groupsNeeded;k++){
+        const q=p+k;
+        if(slotOwner.has(q)){ overlaps.add(idx); overlaps.add(slotOwner.get(q)); }
+        else slotOwner.set(q,idx);
+      }
+    });
+    let hasErr=false;
+    const overwrites=[];
+    itemsData.forEach((it,idx)=>{
+      const p=curPicks[idx],gn=it.tp.groupsNeeded;
+      const row=host.querySelector(`[data-dl-row="${idx}"]`);
+      const note=host.querySelector(`[data-dl-note="${idx}"]`);
+      const sp=describeSlotSpan(groups,p,gn);
+      const spanTxt=gn>1?`P${pad(p)}~P${pad(p+gn-1)}`:`P${pad(p)}`;
+      if(overlaps.has(idx)||sp.outOfRange){
+        hasErr=true;
+        row.className="tpl-dl-item err";
+        note.className="tpl-dl-note err";
+        note.textContent=sp.outOfRange?"❌ 超出 P18 槽位範圍":"❌ 與其他已勾選範例的寫入組別重疊，請改選不同編號";
+      }else if(sp.occupied){
+        overwrites.push({idx,tpl:it.tpl,tp:it.tp,startPtn:p,spanTxt,existing:sp.summary});
+        row.className="tpl-dl-item warn";
+        note.className="tpl-dl-note warn";
+        note.textContent=`⚠️ 選擇的位置已有程式：${sp.summary}（確認時將詢問是否取代）`;
+      }else{
+        row.className="tpl-dl-item";
+        note.className="tpl-dl-note";
+        note.textContent=`將寫入空白組別 ${spanTxt}`;
+      }
+    });
+    const stEl=$("#tplDlStatus");
+    if(stEl){
+      if(hasErr) stEl.textContent="請先修正組別重疊衝突後再下載。";
+      else if(overwrites.length) stEl.textContent=`有 ${overwrites.length} 個目標槽位原本已有程式，按下後會再確認是否取代。`;
+      else stEl.textContent="所有目標槽位皆為空白，可直接寫入電爐。";
+    }
+    $("#tplDlConfirm").disabled=!perm.ok||hasErr;
+    return {curPicks,hasErr,overwrites};
+  };
+
+  evaluate();
+  host.querySelectorAll("[data-dl-slot]").forEach(sel=>sel.onchange=evaluate);
+  $("#tplAutoSlots").onclick=()=>{
+    const fresh=assignDefaultSlots(tplList,pb);
+    fresh.forEach((p,idx)=>{
+      const sel=host.querySelector(`[data-dl-slot="${idx}"]`);
+      if(sel) sel.value=String(p);
+    });
+    evaluate();
+  };
+  $("#tplDlCancel").onclick=()=>host.innerHTML="";
+  host.querySelector(".scrim").onclick=e=>{ if(e.target===e.currentTarget) host.innerHTML=""; };
+  $("#tplDlConfirm").onclick=()=>{
+    const res=evaluate();
+    if(res.hasErr||!perm.ok) return;
+    const plan=itemsData.map((it,idx)=>({tpl:it.tpl,tp:it.tp,startPtn:res.curPicks[idx]}));
+    if(res.overwrites.length>0){
+      const lines=res.overwrites.map(o=>`• ${o.tpl.title} → ${o.spanTxt}（原本：${o.existing}）`).join("\n");
+      host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
+        <h3>確定取代現有程式？</h3>
+        <p style="white-space:pre-line">以下選擇的目標位置原本已有程式，寫入後將會覆蓋並清除原有內容：\n${esc(lines)}</p>
+        <div class="btns">
+          <button type="button" class="btn" id="tplRepBack">返回調整</button>
+          <button type="button" class="btn dg" id="tplRepGo">確定取代並寫入</button>
+        </div>
+      </div></div>`;
+      $("#tplRepBack").onclick=()=>openTemplateDownloadModal(tplList,res.curPicks);
+      $("#tplRepGo").onclick=()=>executeTemplateDownloads(d.deviceCode,plan);
+      host.querySelector(".scrim").onclick=e=>{ if(e.target===e.currentTarget) openTemplateDownloadModal(tplList,res.curPicks); };
+    }else{
+      executeTemplateDownloads(d.deviceCode,plan);
+    }
+  };
+}
+async function executeTemplateDownloads(devCode,plan){
+  const host=$("#modalHost");
+  host.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">
+    <h3>正在寫入電爐控制器</h3>
+    <p id="tplExecMsg">準備傳送程式資料…</p>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)">
+      <div class="spin-dk" style="flex:none"></div>
+      <div id="tplExecSub" class="num" style="font-weight:700">0 / ${plan.length}</div>
+    </div>
+  </div></div>`;
+  let okCnt=0;
+  const errs=[];
+  for(let i=0;i<plan.length;i++){
+    const item=plan[i];
+    const msgEl=$("#tplExecMsg"),subEl=$("#tplExecSub");
+    if(msgEl) msgEl.textContent=`正在寫入「${item.tp.cleanName}」到 P${pad(item.startPtn)}…`;
+    if(subEl) subEl.textContent=`${i+1} / ${plan.length}`;
+    try{
+      const segsArr=item.tp.segs.map(s=>[Number(s.sv),Number(s.tm),Number(s.out!=null?s.out:1000)]);
+      await api("/api/web/program-save",{
+        method:"POST",
+        body:JSON.stringify({deviceCode:devCode,ptn:item.startPtn,name:item.tp.cleanName,segs:segsArr,delete:false})
+      });
+      ST.tplPicked.delete(item.tpl.id);
+      okCnt++;
+    }catch(e){
+      errs.push(`P${pad(item.startPtn)}（${item.tpl.title}）：${e.message}`);
+    }
+  }
+  await loadPrograms(devCode,false);
+  host.innerHTML="";
+  if(errs.length){
+    ask("部分範例下載失敗",`成功寫入 ${okCnt} 組；失敗 ${errs.length} 組：\n${errs.join("\n")}`,[{t:"知道了",cls:"pri",fn(){go("programs");}}]);
+  }else{
+    toast(`已成功下載 ${okCnt} 組範例到電爐程式`);
+    go("programs");
+  }
 }
 
 /* ---------- 2.5 程式編輯器 ---------- */
